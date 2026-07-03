@@ -14,7 +14,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..audit import audit
@@ -27,7 +27,8 @@ from ..drivers.ble import (
     proximity_band,
     rssi_to_distance,
 )
-from ..models import TrackedDevice, User, utcnow
+from ..drivers.findmy import FindMyError, get_findmy_driver, haversine_m
+from ..models import FindMyBeacon, FindMyLocation, TrackedDevice, TrackerSample, User, utcnow
 from ..modstate import require_module
 from ..notify import notify
 from ..security.deps import client_ip, require_permission, ws_current_user
@@ -209,6 +210,44 @@ async def delete_device(
     return {"ok": True}
 
 
+_SAMPLE_RETENTION = 5000  # keep the most recent samples overall
+
+
+async def _prune_samples(db: AsyncSession) -> None:
+    total = await db.scalar(select(func.count(TrackerSample.id)))
+    if total and total > _SAMPLE_RETENTION:
+        cutoff = await db.scalar(
+            select(TrackerSample.id).order_by(TrackerSample.id.desc()).offset(_SAMPLE_RETENTION)
+        )
+        if cutoff:
+            await db.execute(delete(TrackerSample).where(TrackerSample.id <= cutoff))
+            await db.commit()
+
+
+@router.get("/devices/{device_id}/history", dependencies=[require_permission(_PERM)])
+async def device_history(
+    device_id: int, db: Annotated[AsyncSession, Depends(get_db)], limit: int = 120
+):
+    dev = await db.get(TrackedDevice, device_id)
+    if dev is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Device not found")
+    rows = (
+        await db.scalars(
+            select(TrackerSample)
+            .where(TrackerSample.device_id == device_id)
+            .order_by(TrackerSample.id.desc())
+            .limit(min(limit, 1000))
+        )
+    ).all()
+    rows = list(reversed(rows))
+    return {
+        "samples": [
+            {"ts": s.ts.isoformat() if s.ts else None, "present": s.present, "rssi": s.rssi}
+            for s in rows
+        ]
+    }
+
+
 @router.websocket("/ws")
 async def tracker_ws(websocket: WebSocket):
     from ..modstate import is_enabled
@@ -234,6 +273,188 @@ async def tracker_ws(websocket: WebSocket):
         pass
 
 
+# ---------------- Find My (Apple network location history) ----------------
+
+
+class BeaconBody(BaseModel):
+    name: str = Field(min_length=1, max_length=64)
+    private_key: str = Field(min_length=8, max_length=512)
+
+
+def _beacon_payload(b: FindMyBeacon, latest: FindMyLocation | None, count: int) -> dict:
+    return {
+        "id": b.id,
+        "name": b.name,
+        "created_at": b.created_at.isoformat() if b.created_at else None,
+        "last_polled": b.last_polled.isoformat() if b.last_polled else None,
+        "report_count": count,
+        "latest": (
+            {
+                "ts": latest.ts.isoformat(),
+                "lat": latest.lat,
+                "lon": latest.lon,
+                "accuracy": latest.accuracy,
+            }
+            if latest
+            else None
+        ),
+    }
+
+
+def _ts_key(dt) -> int:
+    """Epoch seconds, tz-normalized — SQLite may round-trip datetimes as naive."""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return int(dt.timestamp())
+
+
+async def _store_reports(db: AsyncSession, beacon: FindMyBeacon, reports) -> int:
+    """Insert reports not already stored (dedup by timestamp). Returns new count."""
+    existing = {
+        _ts_key(t)
+        for t in (await db.scalars(select(FindMyLocation.ts).where(FindMyLocation.beacon_id == beacon.id))).all()
+    }
+    added = 0
+    for r in reports:
+        if _ts_key(r.ts) in existing:
+            continue
+        db.add(FindMyLocation(beacon_id=beacon.id, ts=r.ts, lat=r.lat, lon=r.lon, accuracy=r.accuracy))
+        existing.add(_ts_key(r.ts))
+        added += 1
+    beacon.last_polled = utcnow()
+    await db.commit()
+    return added
+
+
+@router.get("/findmy/status", dependencies=[require_permission(_PERM)])
+async def findmy_status():
+    return get_findmy_driver().status()
+
+
+@router.get("/findmy/beacons", dependencies=[require_permission(_PERM)])
+async def list_beacons(db: Annotated[AsyncSession, Depends(get_db)]):
+    beacons = (await db.scalars(select(FindMyBeacon).order_by(FindMyBeacon.name))).all()
+    out = []
+    for b in beacons:
+        latest = await db.scalar(
+            select(FindMyLocation).where(FindMyLocation.beacon_id == b.id).order_by(FindMyLocation.ts.desc()).limit(1)
+        )
+        count = await db.scalar(select(func.count(FindMyLocation.id)).where(FindMyLocation.beacon_id == b.id))
+        out.append(_beacon_payload(b, latest, count or 0))
+    return {"beacons": out}
+
+
+@router.post("/findmy/beacons")
+async def add_beacon(
+    body: BeaconBody,
+    user: Annotated[User, require_permission(_PERM)],
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    beacon = FindMyBeacon(name=body.name, private_key=body.private_key.strip())
+    db.add(beacon)
+    await db.commit()
+    await audit(db, "tracker.beacon_added", body.name, user=user, ip=client_ip(request))
+    return {"id": beacon.id, "name": beacon.name}
+
+
+@router.delete("/findmy/beacons/{beacon_id}")
+async def delete_beacon(
+    beacon_id: int,
+    user: Annotated[User, require_permission(_PERM)],
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    beacon = await db.get(FindMyBeacon, beacon_id)
+    if beacon is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Beacon not found")
+    name = beacon.name
+    await db.delete(beacon)
+    await db.commit()
+    await audit(db, "tracker.beacon_deleted", name, user=user, ip=client_ip(request))
+    return {"ok": True}
+
+
+@router.post("/findmy/beacons/{beacon_id}/fetch")
+async def fetch_beacon(
+    beacon_id: int,
+    user: Annotated[User, require_permission(_PERM)],
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    beacon = await db.get(FindMyBeacon, beacon_id)
+    if beacon is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Beacon not found")
+    driver = get_findmy_driver()
+    try:
+        reports = await asyncio.to_thread(driver.fetch, beacon.private_key, 24)
+    except FindMyError as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc))
+    added = await _store_reports(db, beacon, reports)
+    await audit(db, "tracker.beacon_fetch", f"{beacon.name} (+{added})", user=user, ip=client_ip(request))
+    return {"ok": True, "new_reports": added}
+
+
+@router.get("/findmy/beacons/{beacon_id}/history", dependencies=[require_permission(_PERM)])
+async def beacon_history(
+    beacon_id: int, db: Annotated[AsyncSession, Depends(get_db)], limit: int = 500
+):
+    beacon = await db.get(FindMyBeacon, beacon_id)
+    if beacon is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Beacon not found")
+    rows = (
+        await db.scalars(
+            select(FindMyLocation)
+            .where(FindMyLocation.beacon_id == beacon_id)
+            .order_by(FindMyLocation.ts.desc())
+            .limit(min(limit, 2000))
+        )
+    ).all()
+    rows = list(reversed(rows))
+    # Total path length for a quick "distance travelled" stat.
+    dist = 0.0
+    for a, b in zip(rows, rows[1:]):
+        dist += haversine_m(a.lat, a.lon, b.lat, b.lon)
+    return {
+        "name": beacon.name,
+        "distance_m": round(dist),
+        "locations": [
+            {"ts": r.ts.isoformat(), "lat": r.lat, "lon": r.lon, "accuracy": r.accuracy} for r in rows
+        ],
+    }
+
+
+async def poll_findmy_once() -> None:
+    """Fetch fresh reports for every beacon (scheduled)."""
+    driver = get_findmy_driver()
+    if not driver.configured():
+        return
+    async with db_session() as db:
+        beacons = (await db.scalars(select(FindMyBeacon))).all()
+        for beacon in beacons:
+            try:
+                reports = await asyncio.to_thread(driver.fetch, beacon.private_key, 24)
+                await _store_reports(db, beacon, reports)
+            except FindMyError:
+                continue
+
+
+def init_findmy_schedule() -> None:
+    from ..config import settings
+    from ..scheduler import get_scheduler
+    from apscheduler.triggers.interval import IntervalTrigger
+
+    sched = get_scheduler()
+    if sched.get_job("findmy-poll"):
+        sched.remove_job("findmy-poll")
+    sched.add_job(
+        poll_findmy_once,
+        IntervalTrigger(minutes=max(1, settings.findmy_poll_minutes)),
+        id="findmy-poll",
+        replace_existing=True,
+    )
+
+
 async def presence_monitor() -> None:
     """Background loop: detect arrive/leave transitions and notify. Runs forever."""
     scanner = get_ble_scanner()
@@ -252,17 +473,18 @@ async def presence_monitor() -> None:
                     present = o is not None and (now - o.last_seen) < PRESENCE_WINDOW
                     if present and o is not None:
                         dev.last_seen = utcnow()
+                    # Record a history sample every tick.
+                    db.add(TrackerSample(device_id=dev.id, present=present, rssi=o.rssi if (present and o) else None))
+                    changed = True
                     if present != dev.last_present:
                         if present and dev.notify_arrive:
                             notify("tracker.arrived", f"{dev.name} came in range")
                         elif not present and dev.notify_leave:
                             notify("tracker.left", f"{dev.name} left range")
                         dev.last_present = present
-                        changed = True
-                    elif present:
-                        changed = True  # persist last_seen bump
                 if changed:
                     await db.commit()
+                    await _prune_samples(db)
         except asyncio.CancelledError:
             raise
         except Exception:

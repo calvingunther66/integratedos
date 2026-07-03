@@ -65,6 +65,13 @@ class Settings(BaseSettings):
     apps_data_dir: Path = Path("/srv/integratedos/apps")
     compose_command: str = "docker compose"
 
+    # --- Find My location tracking (FindMy.py) ---
+    # Anisette server providing Apple attestation headers (run one from the app
+    # catalog: "Anisette"). Apple account session file generated once offline.
+    findmy_anisette_url: str = "http://127.0.0.1:6969"
+    findmy_account_file: Path = Path("/var/lib/integratedos/findmy/account.json")
+    findmy_poll_minutes: int = 15
+
     @property
     def db_url(self) -> str:
         if self.database_url:

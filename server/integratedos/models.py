@@ -116,6 +116,55 @@ class TrackedDevice(Base):
     last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
 
 
+class TrackerSample(Base):
+    """A periodic presence/signal sample for a tracked BLE device (history)."""
+
+    __tablename__ = "tracker_samples"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    device_id: Mapped[int] = mapped_column(
+        ForeignKey("tracked_devices.id", ondelete="CASCADE"), index=True
+    )
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    present: Mapped[bool] = mapped_column(default=False)
+    rssi: Mapped[int | None] = mapped_column(Integer, default=None)
+
+
+class FindMyBeacon(Base):
+    """An Apple Find My beacon (e.g. a Flipper Zero running FindMyFlipper)."""
+
+    __tablename__ = "findmy_beacons"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64))
+    # Base64 private key from FindMyFlipper / OpenHaystack. Never returned to clients.
+    private_key: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_polled: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+    locations: Mapped[list[FindMyLocation]] = relationship(
+        back_populates="beacon", cascade="all, delete-orphan"
+    )
+
+
+class FindMyLocation(Base):
+    """A decrypted location report fetched from Apple's Find My network."""
+
+    __tablename__ = "findmy_locations"
+    __table_args__ = (UniqueConstraint("beacon_id", "ts"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    beacon_id: Mapped[int] = mapped_column(
+        ForeignKey("findmy_beacons.id", ondelete="CASCADE"), index=True
+    )
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    lat: Mapped[float] = mapped_column()
+    lon: Mapped[float] = mapped_column()
+    accuracy: Mapped[int] = mapped_column(Integer, default=0)
+
+    beacon: Mapped[FindMyBeacon] = relationship(back_populates="locations")
+
+
 class Module(Base):
     __tablename__ = "modules"
 

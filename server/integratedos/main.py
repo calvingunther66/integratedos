@@ -50,6 +50,7 @@ async def lifespan(app: FastAPI):
     import asyncio
 
     presence_task = asyncio.create_task(tracker.presence_monitor())
+    tracker.init_findmy_schedule()
     log.info("IntegratedOS %s started", __version__)
     yield
     presence_task.cancel()

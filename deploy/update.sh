@@ -25,7 +25,7 @@ elif [[ -d "$APP_DIR/.git" ]]; then
 fi
 
 cd "$APP_DIR/server"
-.venv/bin/pip install --quiet -e ".[pi]"
+.venv/bin/pip install --quiet -e ".[pi,findmy]"
 
 cd "$APP_DIR/web"
 npm install --no-audit --no-fund --loglevel=error

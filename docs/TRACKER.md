@@ -59,3 +59,65 @@ software-assigned Bluetooth address.
 Off a Pi (dev/testing) the tracker uses a **mock scanner** that synthesises a
 few nearby devices and treats any registered MAC as present, so the whole UI
 works without hardware.
+
+## Live history
+
+The tracker samples every registered device's presence and signal every ~10s
+and keeps a rolling history. Each device card shows a **history strip** (green
+bars = in range, taller = stronger signal; grey = out of range), and
+`GET /api/tracker/devices/{id}/history` returns the raw samples.
+
+---
+
+# Find My (location history over Apple's network)
+
+Local BLE tracking only tells you a device's *proximity to the Pi*. To get real
+**map location history** for a Flipper Zero anywhere in the world, IntegratedOS
+integrates the well-established **OpenHaystack / Find My** workflow: your Flipper
+broadcasts an Apple Find My beacon, nearby iPhones relay its encrypted location
+to Apple, and the Pi periodically fetches and decrypts those reports.
+
+This is the **Find My** tab on the Device Tracker page.
+
+## The pieces (and the repos)
+
+| Piece | What it does | Project |
+|---|---|---|
+| **FindMyFlipper** | Flipper app that broadcasts an OpenHaystack/Find My beacon and generates the key pair | [MatthewKuKanich/FindMyFlipper](https://github.com/MatthewKuKanich/FindMyFlipper) |
+| **Momentum firmware** | Runs the FindMyFlipper beacon automatically at boot; lets you set the broadcast MAC/payload | [momentum-fw.dev](https://momentum-fw.dev/) |
+| **Anisette server** | Provides Apple attestation headers so a non-Apple device can query Find My | `dadoum/anisette-v3-server` (in the app catalog) |
+| **FindMy.py** | Python library that logs into Apple and decrypts location reports | [malmeloo/FindMy.py](https://github.com/malmeloo/FindMy.py) |
+
+IntegratedOS wires these together: it installs `findmy`, adds Anisette to the
+one-click app catalog, stores your beacons + location history, polls every
+`INTEGRATEDOS_FINDMY_POLL_MINUTES` (default 15), and draws the track on a map.
+
+## Setup
+
+1. **Anisette** — Smart Home & Apps → install **Anisette Server** (runs on
+   `:6969`, the default `INTEGRATEDOS_FINDMY_ANISETTE_URL`).
+2. **Flipper (Momentum)** — install FindMyFlipper (it's bundled/available on
+   Momentum). Generate an **OpenHaystack key pair** in the app and enable the
+   beacon; on Momentum it broadcasts automatically at boot. Export/note the
+   **private key (base64)** — that's what decrypts your reports.
+3. **Apple account session** — FindMy.py needs a logged-in Apple account to
+   query the network. Generate the session file **once** (Apple ID + 2FA) using
+   FindMy.py's login helper or the macless-haystack setup, and place it at
+   `INTEGRATEDOS_FINDMY_ACCOUNT_FILE` (default
+   `/var/lib/integratedos/findmy/account.json`). Use a secondary Apple ID if you
+   prefer.
+4. **Add the beacon** — Device Tracker → Find My → **Add beacon**, paste the
+   private key, and **Fetch now**. The first Apple report can take up to ~30
+   minutes after the Flipper starts broadcasting; after that the Pi polls
+   automatically and builds a location history you can see as a track + timeline
+   (with "open in map" links).
+
+### Notes
+
+- The private key is stored server-side and **never returned to the browser**.
+- The location report shows latitude/longitude/accuracy/time exactly as Apple's
+  network provides — accuracy depends on how many iPhones have seen your Flipper.
+- Off-device (dev) a **mock** generates a wandering track so the map, timeline,
+  polling, and dedup all work without Apple credentials.
+- Because it uses your Apple account, treat the account session file as a
+  secret; the `tracker.use` permission gates all of this.

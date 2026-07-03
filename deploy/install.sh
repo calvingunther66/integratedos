@@ -79,7 +79,7 @@ if [[ ! -d .venv ]]; then
   python3 -m venv .venv
 fi
 .venv/bin/pip install --quiet --upgrade pip
-.venv/bin/pip install --quiet -e ".[pi]"
+.venv/bin/pip install --quiet -e ".[pi,findmy]"
 
 step "Building the web frontend"
 cd "$APP_DIR/web"
@@ -108,6 +108,11 @@ INTEGRATEDOS_CLAUDE_BIN=claude
 # Apps / Smart Home (Docker)
 INTEGRATEDOS_APPS_DATA_DIR=$APPS_DIR
 INTEGRATEDOS_COMPOSE_COMMAND=docker compose
+# Device Tracker → Find My (install the "Anisette Server" app, then set up an
+# Apple account session at the path below — see docs/TRACKER.md)
+INTEGRATEDOS_FINDMY_ANISETTE_URL=http://127.0.0.1:6969
+INTEGRATEDOS_FINDMY_ACCOUNT_FILE=$DATA_DIR/findmy/account.json
+INTEGRATEDOS_FINDMY_POLL_MINUTES=15
 EOF
   chmod 640 "$CONF_DIR/config.env"
   chown root:"$SERVICE_USER" "$CONF_DIR/config.env"

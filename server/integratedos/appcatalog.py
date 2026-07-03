@@ -96,6 +96,18 @@ services:
     restart: unless-stopped
 """
 
+ANISETTE_COMPOSE = """\
+services:
+  anisette:
+    image: dadoum/anisette-v3-server:latest
+    container_name: integratedos-anisette
+    ports:
+      - "6969:6969"
+    volumes:
+      - ./data:/home/Alcoholic/.config/anisette-v3/lib/
+    restart: unless-stopped
+"""
+
 MOSQUITTO_CONF = """\
 listener 1883
 allow_anonymous true
@@ -134,6 +146,15 @@ CATALOG: tuple[AppSpec, ...] = (
         description="Flow-based automation and wiring for smart-home devices.",
         default_port=1880,
         compose=NODE_RED_COMPOSE,
+    ),
+    AppSpec(
+        key="anisette",
+        name="Anisette Server",
+        category="Smart Home",
+        description="Apple attestation server used by the Device Tracker's Find My integration (locate a Flipper Zero via Apple's network).",
+        default_port=6969,
+        compose=ANISETTE_COMPOSE,
+        docs="docs/TRACKER.md",
     ),
     AppSpec(
         key="pihole",
