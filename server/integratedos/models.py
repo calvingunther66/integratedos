@@ -99,6 +99,23 @@ class WolHost(Base):
     broadcast: Mapped[str] = mapped_column(String(64), default="255.255.255.255")
 
 
+class TrackedDevice(Base):
+    """A Bluetooth device tracked by MAC, AirTag-style."""
+
+    __tablename__ = "tracked_devices"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64))
+    mac: Mapped[str] = mapped_column(String(17), unique=True, index=True)
+    kind: Mapped[str] = mapped_column(String(24), default="generic")  # flipper | phone | tag | generic
+    notify_arrive: Mapped[bool] = mapped_column(default=False)
+    notify_leave: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # Last-known presence, used for arrive/leave transition detection.
+    last_present: Mapped[bool] = mapped_column(default=False)
+    last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+
 class Module(Base):
     __tablename__ = "modules"
 

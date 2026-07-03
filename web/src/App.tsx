@@ -12,6 +12,7 @@ import Power from "./pages/Power";
 import Gpio from "./pages/Gpio";
 import Tasks from "./pages/Tasks";
 import Network from "./pages/Network";
+import Tracker from "./pages/Tracker";
 import Backups from "./pages/Backups";
 import Update from "./pages/Update";
 import Admin from "./pages/Admin";
@@ -38,6 +39,7 @@ const NAV: NavEntry[] = [
   { path: "/gpio", label: "GPIO", icon: "⎍", perm: "gpio.use", module: "gpio", element: <Gpio /> },
   { path: "/tasks", label: "Scheduled Tasks", icon: "◷", perm: "tasks.manage", module: "tasks", element: <Tasks /> },
   { path: "/network", label: "Network", icon: "⇄", perm: "network.manage", module: "network", element: <Network /> },
+  { path: "/tracker", label: "Device Tracker", icon: "◎", perm: "tracker.use", module: "tracker", element: <Tracker /> },
   { path: "/backups", label: "Backups", icon: "⛃", perm: "backups.manage", module: "backup", element: <Backups /> },
   { path: "/update", label: "System Update", icon: "⭯", perm: "system.update", module: "update", element: <Update /> },
   { path: "/admin", label: "Admin", icon: "⚙", perm: "admin.users|admin.audit|admin.modules", module: "admin", element: <Admin /> },

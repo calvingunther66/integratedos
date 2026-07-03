@@ -45,7 +45,9 @@ step() { echo -e "\n\033[1;34m==> $*\033[0m"; }
 step "Installing system packages"
 apt-get update -qq
 apt-get install -y -qq git curl python3 python3-venv python3-dev python3-yaml \
-  build-essential libffi-dev nodejs npm >/dev/null
+  build-essential libffi-dev nodejs npm bluez >/dev/null
+# The service user needs the bluetooth group to run BLE scans (Device Tracker).
+getent group bluetooth >/dev/null && systemctl enable --now bluetooth 2>/dev/null || true
 
 step "Creating service user and directories"
 if ! id "$SERVICE_USER" &>/dev/null; then
@@ -55,6 +57,8 @@ fi
 usermod --shell /bin/bash "$SERVICE_USER"
 # GPIO access on Raspberry Pi OS.
 getent group gpio >/dev/null && usermod -aG gpio "$SERVICE_USER" || true
+# Bluetooth access for the Device Tracker (BLE scanning).
+getent group bluetooth >/dev/null && usermod -aG bluetooth "$SERVICE_USER" || true
 mkdir -p "$DATA_DIR" "$FILES_DIR/users" "$FILES_DIR/shared" "$APPS_DIR" "$WORKSPACE_DIR" "$CONF_DIR"
 chown -R "$SERVICE_USER:$SERVICE_USER" "$DATA_DIR" "$(dirname "$FILES_DIR")"
 

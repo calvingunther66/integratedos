@@ -30,6 +30,8 @@ EVENT_LABELS: dict[str, str] = {
     "update.run": "System update started",
     "power": "Reboot / shutdown triggered",
     "backup": "Backup completed",
+    "tracker.arrived": "Tracked device came in range",
+    "tracker.left": "Tracked device left range",
 }
 
 DEFAULT_CONFIG = {

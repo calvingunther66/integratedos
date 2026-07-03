@@ -22,6 +22,7 @@ ALL_PERMISSIONS: dict[str, str] = {
     "system.update": "Update IntegratedOS itself and restart the service",
     "network.manage": "Manage Cloudflare hostnames, Tailscale VPN and Wake-on-LAN",
     "backups.manage": "Create, download and manage system backups",
+    "tracker.use": "Track Bluetooth devices (e.g. a Flipper Zero) like an AirTag",
     "admin.users": "Manage users and roles",
     "admin.audit": "View the audit log and active sessions",
     "admin.modules": "Enable or disable feature modules",

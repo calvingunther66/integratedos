@@ -18,6 +18,7 @@ One web app, multiple users, per-feature permissions.
 | **GPIO** | Name pins on the 40-pin header, toggle outputs / read inputs (libgpiod v2, Pi 5 ready) | `gpio.use` |
 | **Scheduled Tasks** | Cron-scheduled shell commands with captured output history and run-now | `tasks.manage` |
 | **Network** | Publish local services at public Cloudflare hostnames, Tailscale VPN, and Wake-on-LAN for your other machines | `network.manage` |
+| **Device Tracker** | Track a Flipper Zero or any Bluetooth device AirTag-style: generate a MAC, live presence, signal/distance, last-seen, and arrive/leave alerts | `tracker.use` |
 | **Backups** | On-demand + scheduled snapshots of the DB, config and app definitions, with retention and off-device download | `backups.manage` |
 | **System Update** | Live self-update: check git, pull, rebuild, and restart with streamed output | `system.update` |
 | **Admin** | User & role management (custom permission sets), **module enable/disable**, audit log, active-session revocation | `admin.users` / `admin.audit` / `admin.modules` |
@@ -85,4 +86,5 @@ cd server && .venv/bin/python -m pytest
 - [docs/SMARTHOME.md](docs/SMARTHOME.md) — Home Assistant + bridging Google Nest to Apple HomeKit
 - [docs/DEVSTUDIO.md](docs/DEVSTUDIO.md) — on-device editing, testing, and Claude Code
 - [docs/NETWORK.md](docs/NETWORK.md) — Cloudflare hostnames, Tailscale VPN, Wake-on-LAN
+- [docs/TRACKER.md](docs/TRACKER.md) — track a Flipper Zero / BLE device like an AirTag
 - [docs/SECURITY.md](docs/SECURITY.md) — threat model, permission catalogue, hardening notes
