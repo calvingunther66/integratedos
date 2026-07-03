@@ -17,6 +17,8 @@ One web app, multiple users, per-feature permissions.
 | **Power & Services** | Reboot/shutdown; start/stop/restart allowlisted systemd services and read their journals | `power.use` / `services.manage` |
 | **GPIO** | Name pins on the 40-pin header, toggle outputs / read inputs (libgpiod v2, Pi 5 ready) | `gpio.use` |
 | **Scheduled Tasks** | Cron-scheduled shell commands with captured output history and run-now | `tasks.manage` |
+| **Network** | Publish local services at public Cloudflare hostnames, Tailscale VPN, and Wake-on-LAN for your other machines | `network.manage` |
+| **Backups** | On-demand + scheduled snapshots of the DB, config and app definitions, with retention and off-device download | `backups.manage` |
 | **System Update** | Live self-update: check git, pull, rebuild, and restart with streamed output | `system.update` |
 | **Admin** | User & role management (custom permission sets), **module enable/disable**, audit log, active-session revocation | `admin.users` / `admin.audit` / `admin.modules` |
 
@@ -25,7 +27,8 @@ sessions, optional TOTP two-factor, login throttling. Roles are named
 permission sets (seeded: **Admin**, **Member**, **Viewer**) and fully editable.
 Every feature is a **module** an admin can toggle on or off at runtime from
 Admin → Modules; disabled modules vanish from the UI and their APIs stop
-responding.
+responding. Optional **webhook notifications** (ntfy / Discord / JSON) fire on
+failed logins, task failures, updates, and power events.
 
 ## Stack
 
@@ -81,4 +84,5 @@ cd server && .venv/bin/python -m pytest
 - [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md) — tunnel + DNS for system.calvingunther.com
 - [docs/SMARTHOME.md](docs/SMARTHOME.md) — Home Assistant + bridging Google Nest to Apple HomeKit
 - [docs/DEVSTUDIO.md](docs/DEVSTUDIO.md) — on-device editing, testing, and Claude Code
+- [docs/NETWORK.md](docs/NETWORK.md) — Cloudflare hostnames, Tailscale VPN, Wake-on-LAN
 - [docs/SECURITY.md](docs/SECURITY.md) — threat model, permission catalogue, hardening notes

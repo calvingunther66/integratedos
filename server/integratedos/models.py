@@ -78,6 +78,27 @@ class AuditLog(Base):
     ip: Mapped[str] = mapped_column(String(64), default="")
 
 
+class Setting(Base):
+    """System-wide key/value settings (JSON values), e.g. notification config."""
+
+    __tablename__ = "settings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    value_json: Mapped[str] = mapped_column(Text, default="{}")
+
+
+class WolHost(Base):
+    """A machine that can be woken with a Wake-on-LAN magic packet."""
+
+    __tablename__ = "wol_hosts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64))
+    mac: Mapped[str] = mapped_column(String(17))  # aa:bb:cc:dd:ee:ff
+    broadcast: Mapped[str] = mapped_column(String(64), default="255.255.255.255")
+
+
 class Module(Base):
     __tablename__ = "modules"
 

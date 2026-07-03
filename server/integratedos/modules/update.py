@@ -56,6 +56,9 @@ async def run_update(
     if running:
         return {"job_id": running[0].id, "already_running": True}
     await audit(db, "update.run", user=user, ip=client_ip(request))
+    from ..notify import notify
+
+    notify("update.run", f"System update started by {user.username}")
     script = settings.repo_dir / "deploy" / "update.sh"
     command = ["sudo", "-n", "bash", str(script)]
     job = await jobs.start("System update", command, cwd=str(settings.repo_dir), kind="update")

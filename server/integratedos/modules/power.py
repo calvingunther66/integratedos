@@ -40,6 +40,9 @@ async def reboot(
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
     await audit(db, "power.reboot", user=user, ip=client_ip(request))
+    from ..notify import notify
+
+    notify("power", f"Reboot triggered by {user.username}")
     code, out = await get_systemd_driver().power("reboot")
     if code != 0:
         raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, out[:500])
@@ -53,6 +56,9 @@ async def shutdown(
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
     await audit(db, "power.shutdown", user=user, ip=client_ip(request))
+    from ..notify import notify
+
+    notify("power", f"Shutdown triggered by {user.username}")
     code, out = await get_systemd_driver().power("poweroff")
     if code != 0:
         raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, out[:500])

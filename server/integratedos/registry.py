@@ -35,6 +35,8 @@ MODULES: tuple[ModuleSpec, ...] = (
     ModuleSpec("power", "Power & Services", "Reboot/shutdown and systemd services", ("power.use", "services.manage")),
     ModuleSpec("gpio", "GPIO", "Control the 40-pin header", ("gpio.use",)),
     ModuleSpec("tasks", "Scheduled Tasks", "Cron-scheduled commands", ("tasks.manage",)),
+    ModuleSpec("network", "Network", "Cloudflare hostnames, Tailscale VPN, Wake-on-LAN", ("network.manage",)),
+    ModuleSpec("backup", "Backups", "Scheduled and on-demand system backups", ("backups.manage",)),
     ModuleSpec("update", "System Update", "Update IntegratedOS itself", ("system.update",)),
     ModuleSpec("admin", "Admin", "Users, roles, modules, audit", ("admin.users", "admin.audit", "admin.modules"), toggleable=False),
 )

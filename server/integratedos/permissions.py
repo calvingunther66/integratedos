@@ -20,6 +20,8 @@ ALL_PERMISSIONS: dict[str, str] = {
     "apps.manage": "Install, start/stop and configure apps and smart-home services",
     "dev.use": "Use the Dev Studio: edit code on device, run tests, push to git",
     "system.update": "Update IntegratedOS itself and restart the service",
+    "network.manage": "Manage Cloudflare hostnames, Tailscale VPN and Wake-on-LAN",
+    "backups.manage": "Create, download and manage system backups",
     "admin.users": "Manage users and roles",
     "admin.audit": "View the audit log and active sessions",
     "admin.modules": "Enable or disable feature modules",

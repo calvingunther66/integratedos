@@ -12,7 +12,22 @@ from . import __version__
 from .bootstrap import ensure_dirs, seed_roles
 from .db import db_session, init_db
 from .modstate import seed_modules
-from .modules import admin, ai, apps, auth, dashboard, dev, files, gpio, power, tasks, terminal, update
+from .modules import (
+    admin,
+    ai,
+    apps,
+    auth,
+    backup,
+    dashboard,
+    dev,
+    files,
+    gpio,
+    network,
+    power,
+    tasks,
+    terminal,
+    update,
+)
 from .scheduler import start_scheduler, stop_scheduler
 
 log = logging.getLogger("integratedos")
@@ -30,6 +45,7 @@ async def lifespan(app: FastAPI):
         await seed_modules(db)
     await gpio.restore_pins()
     await start_scheduler()
+    await backup.init_backup_schedule()
     log.info("IntegratedOS %s started", __version__)
     yield
     stop_scheduler()
@@ -38,7 +54,7 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     app = FastAPI(title="IntegratedOS", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
 
-    for module in (auth, dashboard, files, terminal, ai, apps, dev, power, gpio, tasks, update, admin):
+    for module in (auth, dashboard, files, terminal, ai, apps, dev, power, gpio, tasks, network, backup, update, admin):
         app.include_router(module.router)
 
     @app.get("/api/health")

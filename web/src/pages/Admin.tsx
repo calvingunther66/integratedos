@@ -29,6 +29,7 @@ export default function Admin() {
   const tabs = [
     ...(canUsers ? [{ id: "users", label: "Users" }, { id: "roles", label: "Roles" }] : []),
     ...(canModules ? [{ id: "modules", label: "Modules" }] : []),
+    ...(canUsers ? [{ id: "notifications", label: "Notifications" }] : []),
     ...(canAudit ? [{ id: "audit", label: "Audit log" }, { id: "sessions", label: "Sessions" }] : []),
   ];
   const [tab, setTab] = useState(tabs[0]?.id ?? "users");
@@ -47,6 +48,7 @@ export default function Admin() {
       {tab === "users" && canUsers && <UsersTab />}
       {tab === "roles" && canUsers && <RolesTab />}
       {tab === "modules" && canModules && <ModulesTab onChange={refresh} />}
+      {tab === "notifications" && canUsers && <NotificationsTab />}
       {tab === "audit" && canAudit && <AuditTab />}
       {tab === "sessions" && canAudit && <SessionsTab />}
     </div>
@@ -494,6 +496,106 @@ function SessionsTab() {
         </table>
       </div>
     </div>
+  );
+}
+
+function NotificationsTab() {
+  const [config, setConfig] = useState<any>(null);
+  const [events, setEvents] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => {
+    apiGet("/api/admin/notifications")
+      .then((d) => {
+        setConfig(d.config);
+        setEvents(d.events);
+      })
+      .catch((e) => setError(e.message));
+  }, []);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setMsg("");
+    try {
+      await apiPost("/api/admin/notifications", config);
+      setMsg("Saved");
+    } catch (err: any) {
+      setError(err.message);
+    }
+  }
+
+  async function sendTest() {
+    setError("");
+    setMsg("");
+    try {
+      await apiPost("/api/admin/notifications/test");
+      setMsg("Test sent — check your webhook");
+    } catch (err: any) {
+      setError(err.message);
+    }
+  }
+
+  function toggleEvent(ev: string) {
+    const set = new Set<string>(config.events);
+    set.has(ev) ? set.delete(ev) : set.add(ev);
+    setConfig({ ...config, events: Array.from(set) });
+  }
+
+  if (!config) return <div className="empty">{error || "Loading…"}</div>;
+
+  return (
+    <form className="card" style={{ maxWidth: 620 }} onSubmit={save}>
+      <p className="muted" style={{ marginTop: 0 }}>
+        Push events to a webhook — works with <a href="https://ntfy.sh" target="_blank" rel="noreferrer">ntfy</a> (phone
+        push), Discord, Slack-compatible, or any JSON endpoint.
+      </p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <label className="field" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <button
+            type="button"
+            className={`switch ${config.enabled ? "on" : ""}`}
+            aria-label="Toggle notifications"
+            onClick={() => setConfig({ ...config, enabled: !config.enabled })}
+          />
+          Notifications enabled
+        </label>
+        <label className="field">
+          Webhook URL
+          <input
+            placeholder="https://ntfy.sh/your-secret-topic"
+            value={config.url}
+            onChange={(e) => setConfig({ ...config, url: e.target.value })}
+          />
+        </label>
+        <label className="field">
+          Format
+          <select value={config.format} onChange={(e) => setConfig({ ...config, format: e.target.value })}>
+            <option value="ntfy">ntfy (plain text + title)</option>
+            <option value="discord">Discord webhook</option>
+            <option value="json">Generic JSON</option>
+          </select>
+        </label>
+        <div className="field">
+          Events
+          {Object.entries(events).map(([ev, label]) => (
+            <label key={ev} className="row" style={{ gap: 8, fontSize: 13 }}>
+              <input type="checkbox" checked={config.events.includes(ev)} onChange={() => toggleEvent(ev)} />
+              {label} <span className="mono muted" style={{ fontSize: 11 }}>{ev}</span>
+            </label>
+          ))}
+        </div>
+        {error && <div className="error">{error}</div>}
+        {msg && <div className="success">{msg}</div>}
+        <div className="row">
+          <button className="primary">Save</button>
+          <button type="button" onClick={sendTest} disabled={!config.url}>
+            Send test
+          </button>
+        </div>
+      </div>
+    </form>
   );
 }
 

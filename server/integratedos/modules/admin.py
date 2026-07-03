@@ -289,6 +289,54 @@ async def set_module(
     return {"key": key, "enabled": body.enabled}
 
 
+class NotificationsBody(BaseModel):
+    enabled: bool
+    url: str = Field(default="", max_length=500)
+    format: str = Field(pattern="^(ntfy|discord|json)$")
+    events: list[str]
+
+
+@router.get("/notifications", dependencies=[require_permission("admin.users")])
+async def get_notifications():
+    from ..notify import EVENT_LABELS, get_config
+
+    return {"config": await get_config(), "events": EVENT_LABELS}
+
+
+@router.post("/notifications")
+async def set_notifications(
+    body: NotificationsBody,
+    admin: Annotated[User, require_permission("admin.users")],
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    from ..notify import EVENT_LABELS, NOTIFY_KEY
+    from ..sysconfig import set_setting
+
+    bad = [e for e in body.events if e not in EVENT_LABELS]
+    if bad:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Unknown events: {bad}")
+    if body.enabled and not body.url.startswith(("http://", "https://")):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Webhook URL must be http(s)")
+    cfg = {"enabled": body.enabled, "url": body.url, "format": body.format, "events": sorted(set(body.events))}
+    await set_setting(db, NOTIFY_KEY, cfg)
+    await audit(db, "admin.notifications", f"enabled={body.enabled} format={body.format}", user=admin, ip=client_ip(request))
+    return {"ok": True, "config": cfg}
+
+
+@router.post("/notifications/test")
+async def test_notification(
+    admin: Annotated[User, require_permission("admin.users")],
+):
+    from ..notify import _send, get_config
+
+    cfg = await get_config()
+    if not cfg["url"]:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Set a webhook URL first")
+    await _send(cfg["url"], cfg["format"], "IntegratedOS: Test", f"Test notification requested by {admin.username}")
+    return {"ok": True}
+
+
 @router.get("/audit", dependencies=[require_permission("admin.audit")])
 async def audit_log(
     db: Annotated[AsyncSession, Depends(get_db)],

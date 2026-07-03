@@ -35,6 +35,8 @@ likely take over the device:
 | `apps.use` | View self-hosted apps and smart-home status |
 | `apps.manage` ★ | Install/run Docker apps → effectively root via the Docker socket |
 | `system.update` ★ | Pull + run the update script as root and restart the service |
+| `network.manage` | Edit tunnel hostnames (public exposure), control Tailscale, send WOL packets |
+| `backups.manage` | Create/download/delete backups (the DB dump contains password hashes) |
 | `power.use` | Reboot / shutdown |
 | `services.manage` | Start/stop allowlisted systemd units, read their logs |
 | `gpio.use` | Drive physical pins (relays etc.) |
@@ -59,6 +61,14 @@ likely take over the device:
   (not general sudo) and restarts only the `integratedos` unit. Dev Studio
   works in a **separate** workspace clone so in-progress edits never touch the
   live service until an explicit update.
+- `network.manage` can publish local services to the public internet via new
+  tunnel hostnames — treat it as a sensitive grant and consider Cloudflare
+  Access on anything exposed. Tailscale `up`/`down` and the WOL/ingress scripts
+  are gated by specific sudoers entries, not general sudo.
+- Backup archives contain the SQLite database, which includes **argon2 password
+  hashes and TOTP secrets**. Store downloaded backups securely; the backups
+  directory lives under the service data dir and downloads require
+  `backups.manage`.
 - File storage is sandboxed: every path is resolved and verified to stay under
   `INTEGRATEDOS_FILES_ROOT` (symlink escapes are neutralised by resolution),
   and per-user directories are separate from `shared/`.

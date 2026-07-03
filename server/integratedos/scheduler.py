@@ -66,6 +66,10 @@ async def run_task(task_id: int, force: bool = False) -> int | None:
             run.exit_code = exit_code
             run.output = output
             await db.commit()
+    if exit_code not in (0, None):
+        from .notify import notify
+
+        notify("tasks.failed", f"Task #{task_id} exited with code {exit_code}:\n{output[-500:]}")
     return run_id
 
 

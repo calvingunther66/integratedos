@@ -13,6 +13,7 @@ from ..audit import audit
 from ..config import settings
 from ..db import get_db
 from ..models import User
+from ..notify import notify
 from ..permissions import ALL_PERMISSIONS
 from ..security.deps import CurrentUser, client_ip
 from ..security.passwords import hash_password, verify_password
@@ -83,6 +84,7 @@ async def login(
     if user is None or user.disabled or not verify_password(user.password_hash, body.password):
         _record_attempt(key)
         await audit(db, "auth.login_failed", f"username={body.username}", username=body.username, ip=ip)
+        notify("auth.login_failed", f"Failed login for '{body.username}' from {ip}")
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")
 
     if user.totp_enabled:
@@ -96,6 +98,7 @@ async def login(
 
     token = await create_session(db, user, ip, request.headers.get("user-agent", ""))
     await audit(db, "auth.login", user=user, ip=ip)
+    notify("auth.login", f"{user.username} signed in from {ip}")
     response.set_cookie(
         COOKIE_NAME,
         token,

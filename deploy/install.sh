@@ -21,12 +21,14 @@ DEFAULT_MODEL="llama3.1:8b"
 SKIP_OLLAMA=0
 SKIP_DOCKER=0
 SKIP_CLAUDE=0
+SKIP_TAILSCALE=0
 
 for arg in "$@"; do
   case "$arg" in
     --skip-ollama) SKIP_OLLAMA=1 ;;
     --skip-docker) SKIP_DOCKER=1 ;;
     --skip-claude) SKIP_CLAUDE=1 ;;
+    --skip-tailscale) SKIP_TAILSCALE=1 ;;
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
 done
@@ -42,8 +44,8 @@ step() { echo -e "\n\033[1;34m==> $*\033[0m"; }
 
 step "Installing system packages"
 apt-get update -qq
-apt-get install -y -qq git curl python3 python3-venv python3-dev build-essential \
-  libffi-dev nodejs npm >/dev/null
+apt-get install -y -qq git curl python3 python3-venv python3-dev python3-yaml \
+  build-essential libffi-dev nodejs npm >/dev/null
 
 step "Creating service user and directories"
 if ! id "$SERVICE_USER" &>/dev/null; then
@@ -94,7 +96,7 @@ INTEGRATEDOS_COOKIE_SECURE=true
 INTEGRATEDOS_OLLAMA_URL=http://127.0.0.1:11434
 INTEGRATEDOS_OLLAMA_DEFAULT_MODEL=$DEFAULT_MODEL
 # systemd units manageable from the web UI (comma-separated)
-INTEGRATEDOS_SERVICE_ALLOWLIST=integratedos,cloudflared,ollama,ssh,docker
+INTEGRATEDOS_SERVICE_ALLOWLIST=integratedos,cloudflared,ollama,ssh,docker,tailscaled
 # System Update + Dev Studio
 INTEGRATEDOS_REPO_DIR=$APP_DIR
 INTEGRATEDOS_DEV_WORKSPACE=$WORKSPACE_DIR
@@ -131,6 +133,16 @@ if [[ "$SKIP_CLAUDE" == "0" ]]; then
   npm install -g @anthropic-ai/claude-code >/dev/null 2>&1 \
     || echo "Claude Code install failed — install later with: sudo npm install -g @anthropic-ai/claude-code"
   chown -R "$SERVICE_USER:$SERVICE_USER" "$WORKSPACE_DIR"
+fi
+
+if [[ "$SKIP_TAILSCALE" == "0" ]]; then
+  step "Installing Tailscale (Network module)"
+  if ! command -v tailscale &>/dev/null; then
+    curl -fsSL https://tailscale.com/install.sh | sh
+  fi
+  systemctl enable --now tailscaled || true
+  # Let the service user read status without sudo (up/down stay sudo-gated).
+  tailscale set --operator="$SERVICE_USER" 2>/dev/null || true
 fi
 
 step "Initialising database"
