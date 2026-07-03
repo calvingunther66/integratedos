@@ -1,1 +1,76 @@
-# integratedos
+# IntegratedOS
+
+A self-hosted, all-in-one control panel for a Raspberry Pi 5, designed to be
+served at **https://system.calvingunther.com** through a Cloudflare Tunnel.
+One web app, multiple users, per-feature permissions.
+
+## Features
+
+| Module | What it does | Permission |
+|---|---|---|
+| **Dashboard** | Live CPU / memory / disk / temperature / network stats over WebSocket, top processes | `dashboard.view` |
+| **Files** | Per-user private storage + shared area: upload (drag & drop), download, zip folders, rename, move, delete | `files.read` / `files.write` |
+| **AI Chat** | Streamed chat with on-device models via [Ollama](https://ollama.com) (default `llama3.1:8b`), pull/delete models from the UI | `ai.use` / `ai.manage` |
+| **Terminal** | Full xterm.js shell on the device over WebSocket, audit-logged | `terminal.use` |
+| **Power & Services** | Reboot/shutdown; start/stop/restart allowlisted systemd services and read their journals | `power.use` / `services.manage` |
+| **GPIO** | Name pins on the 40-pin header, toggle outputs / read inputs (libgpiod v2, Pi 5 ready) | `gpio.use` |
+| **Scheduled Tasks** | Cron-scheduled shell commands with captured output history and run-now | `tasks.manage` |
+| **Admin** | User & role management (custom permission sets), audit log, active-session revocation | `admin.users` / `admin.audit` |
+
+Authentication is built in: argon2-hashed passwords, server-side revocable
+sessions, optional TOTP two-factor, login throttling. Roles are named
+permission sets (seeded: **Admin**, **Member**, **Viewer**) and fully editable.
+
+## Stack
+
+- **Backend** — Python 3.11+, FastAPI, SQLAlchemy 2 (SQLite), WebSockets, APScheduler
+- **Frontend** — React 18 + TypeScript + Vite, xterm.js; dark dashboard UI
+- **Runtime** — native systemd services on Raspberry Pi OS; `cloudflared` tunnel; Ollama for AI
+
+## Install (Raspberry Pi 5)
+
+```bash
+git clone https://github.com/calvingunther66/integratedos.git
+cd integratedos
+sudo bash deploy/install.sh
+```
+
+The installer sets up the service user, Python venv, frontend build, systemd
+unit, sudoers policy, Ollama (+ default model), and cloudflared, then prompts
+for the first admin user. Finish with the one-time tunnel login — the exact
+commands are printed at the end and documented in
+[docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
+
+Updating later:
+
+```bash
+cd integratedos && git pull && sudo bash deploy/update.sh
+```
+
+## Development (any Linux/macOS machine)
+
+Hardware drivers mock themselves automatically off-Pi.
+
+```bash
+# backend
+cd server
+python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+INTEGRATEDOS_DATA_DIR=/tmp/ios-data INTEGRATEDOS_FILES_ROOT=/tmp/ios-files \
+INTEGRATEDOS_COOKIE_SECURE=false \
+  .venv/bin/python -m integratedos create-admin -u admin
+INTEGRATEDOS_DATA_DIR=/tmp/ios-data INTEGRATEDOS_FILES_ROOT=/tmp/ios-files \
+INTEGRATEDOS_COOKIE_SECURE=false \
+  .venv/bin/uvicorn integratedos.main:app --port 8420 --reload
+
+# frontend (separate shell) — dev server proxies /api to :8420
+cd web && npm install && npm run dev
+
+# tests
+cd server && .venv/bin/python -m pytest
+```
+
+## Docs
+
+- [docs/SETUP.md](docs/SETUP.md) — step-by-step Pi installation
+- [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md) — tunnel + DNS for system.calvingunther.com
+- [docs/SECURITY.md](docs/SECURITY.md) — threat model, permission catalogue, hardening notes

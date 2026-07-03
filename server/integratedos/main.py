@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import __version__
+from .bootstrap import ensure_dirs, seed_roles
+from .db import db_session, init_db
+from .modules import admin, ai, auth, dashboard, files, gpio, power, tasks, terminal
+from .scheduler import start_scheduler, stop_scheduler
+
+log = logging.getLogger("integratedos")
+
+# web/dist next to the repo root (server/../web/dist), overridable for packaging.
+WEB_DIST = Path(__file__).resolve().parent.parent.parent / "web" / "dist"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    ensure_dirs()
+    await init_db()
+    async with db_session() as db:
+        await seed_roles(db)
+    await gpio.restore_pins()
+    await start_scheduler()
+    log.info("IntegratedOS %s started", __version__)
+    yield
+    stop_scheduler()
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="IntegratedOS", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
+
+    for module in (auth, dashboard, files, terminal, ai, power, gpio, tasks, admin):
+        app.include_router(module.router)
+
+    @app.get("/api/health")
+    async def health():
+        return {"ok": True, "version": __version__}
+
+    if WEB_DIST.is_dir():
+        app.mount("/assets", StaticFiles(directory=WEB_DIST / "assets"), name="assets")
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        async def spa(full_path: str):
+            if full_path.startswith("api/"):
+                return JSONResponse({"detail": "Not found"}, status_code=404)
+            candidate = (WEB_DIST / full_path).resolve()
+            if full_path and candidate.is_relative_to(WEB_DIST) and candidate.is_file():
+                return FileResponse(candidate)
+            return FileResponse(WEB_DIST / "index.html")
+    else:
+
+        @app.get("/", include_in_schema=False)
+        async def no_frontend():
+            return JSONResponse(
+                {"detail": "Frontend not built. Run: cd web && npm install && npm run build"},
+                status_code=503,
+            )
+
+    return app
+
+
+app = create_app()
