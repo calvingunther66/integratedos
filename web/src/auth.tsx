@@ -4,6 +4,7 @@ import type { UserInfo } from "./types";
 
 interface AuthState {
   user: UserInfo | null;
+  modules: Record<string, boolean>;
   loading: boolean;
   login: (username: string, password: string, totp?: string) => Promise<"ok" | "totp">;
   logout: () => Promise<void>;
@@ -14,12 +15,14 @@ const AuthContext = createContext<AuthState>(null!);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserInfo | null>(null);
+  const [modules, setModules] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
     try {
       const data = await apiGet("/api/auth/me");
       setUser(data.user);
+      setModules(data.modules ?? {});
     } catch {
       setUser(null);
     } finally {
@@ -42,6 +45,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     if (data.totp_required) return "totp" as const;
     setUser(data.user);
+    // Fetch module-enabled state (not included in the login payload).
+    try {
+      const me = await apiGet("/api/auth/me");
+      setModules(me.modules ?? {});
+    } catch {
+      /* non-fatal */
+    }
     return "ok" as const;
   }, []);
 
@@ -54,7 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, refresh }}>
+    <AuthContext.Provider value={{ user, modules, loading, login, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   );

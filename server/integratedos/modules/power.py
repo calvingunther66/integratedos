@@ -13,7 +13,9 @@ from ..drivers.systemd import get_systemd_driver
 from ..models import User
 from ..security.deps import client_ip, require_permission
 
-router = APIRouter(prefix="/api/power", tags=["power"])
+from ..modstate import require_module
+
+router = APIRouter(prefix="/api/power", tags=["power"], dependencies=[require_module("power")])
 
 
 class ServiceAction(BaseModel):

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Update a deployed IntegratedOS from the repo checkout this script lives in.
-#   cd <repo> && git pull && sudo bash deploy/update.sh
+# Update a deployed IntegratedOS in place. Invoked by the System Update module
+# (streamed to the web UI) or manually: sudo bash deploy/update.sh
+# Pulls the latest commit, rebuilds backend + frontend, and restarts.
 set -euo pipefail
 
 APP_DIR=/opt/integratedos
@@ -14,9 +15,13 @@ fi
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 if [[ "$REPO_ROOT" != "$APP_DIR" ]]; then
+  # Running from a separate checkout: mirror it into the deployment (keep .git).
   rsync -a --delete \
-    --exclude '.git' --exclude 'server/.venv' --exclude 'web/node_modules' \
-    --exclude 'web/dist' "$REPO_ROOT/" "$APP_DIR/"
+    --exclude 'server/.venv' --exclude 'web/node_modules' --exclude 'web/dist' \
+    "$REPO_ROOT/" "$APP_DIR/"
+elif [[ -d "$APP_DIR/.git" ]]; then
+  echo "==> git pull"
+  git -C "$APP_DIR" pull --ff-only
 fi
 
 cd "$APP_DIR/server"

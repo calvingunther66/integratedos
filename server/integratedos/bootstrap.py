@@ -43,3 +43,5 @@ def ensure_dirs() -> None:
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     (settings.files_root / "users").mkdir(parents=True, exist_ok=True)
     (settings.files_root / "shared").mkdir(parents=True, exist_ok=True)
+    settings.apps_data_dir.mkdir(parents=True, exist_ok=True)
+    settings.dev_workspace.parent.mkdir(parents=True, exist_ok=True)

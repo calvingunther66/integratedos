@@ -7,6 +7,9 @@ os.environ.update(
     {
         "INTEGRATEDOS_DATA_DIR": str(Path(_tmp) / "data"),
         "INTEGRATEDOS_FILES_ROOT": str(Path(_tmp) / "files"),
+        "INTEGRATEDOS_APPS_DATA_DIR": str(Path(_tmp) / "apps"),
+        "INTEGRATEDOS_DEV_WORKSPACE": str(Path(_tmp) / "workspace"),
+        "INTEGRATEDOS_REPO_DIR": str(Path(_tmp) / "repo"),
         "INTEGRATEDOS_COOKIE_SECURE": "false",
         "INTEGRATEDOS_MOCK_DRIVERS": "true",
         "INTEGRATEDOS_SERVICE_ALLOWLIST": "integratedos,ssh",
@@ -20,6 +23,7 @@ from integratedos.bootstrap import create_admin_user, ensure_dirs
 from integratedos.db import db_session, init_db
 from integratedos.main import create_app
 from integratedos.models import Role, User
+from integratedos.modstate import seed_modules
 from integratedos.security.passwords import hash_password
 
 from sqlalchemy import select
@@ -31,6 +35,7 @@ async def app():
     await init_db()
     async with db_session() as db:
         await create_admin_user(db, "admin", "admin-pass-123")
+        await seed_modules(db)
         viewer_role = await db.scalar(select(Role).where(Role.name == "Viewer"))
         member_role = await db.scalar(select(Role).where(Role.name == "Member"))
         db.add(

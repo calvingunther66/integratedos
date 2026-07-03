@@ -12,14 +12,20 @@ One web app, multiple users, per-feature permissions.
 | **Files** | Per-user private storage + shared area: upload (drag & drop), download, zip folders, rename, move, delete | `files.read` / `files.write` |
 | **AI Chat** | Streamed chat with on-device models via [Ollama](https://ollama.com) (default `llama3.1:8b`), pull/delete models from the UI | `ai.use` / `ai.manage` |
 | **Terminal** | Full xterm.js shell on the device over WebSocket, audit-logged | `terminal.use` |
+| **Smart Home & Apps** | One-click self-hosted apps in Docker (Home Assistant, Mosquitto, Node-RED, Pi-hole, Uptime Kuma) with install/start/stop/logs/config. Home Assistant **bridges Google Nest to Apple HomeKit** | `apps.use` / `apps.manage` |
+| **Dev Studio** | Edit IntegratedOS on the device in a workspace clone, run tests/build, and push to git — includes an on-device **Claude Code** terminal | `dev.use` |
 | **Power & Services** | Reboot/shutdown; start/stop/restart allowlisted systemd services and read their journals | `power.use` / `services.manage` |
 | **GPIO** | Name pins on the 40-pin header, toggle outputs / read inputs (libgpiod v2, Pi 5 ready) | `gpio.use` |
 | **Scheduled Tasks** | Cron-scheduled shell commands with captured output history and run-now | `tasks.manage` |
-| **Admin** | User & role management (custom permission sets), audit log, active-session revocation | `admin.users` / `admin.audit` |
+| **System Update** | Live self-update: check git, pull, rebuild, and restart with streamed output | `system.update` |
+| **Admin** | User & role management (custom permission sets), **module enable/disable**, audit log, active-session revocation | `admin.users` / `admin.audit` / `admin.modules` |
 
 Authentication is built in: argon2-hashed passwords, server-side revocable
 sessions, optional TOTP two-factor, login throttling. Roles are named
 permission sets (seeded: **Admin**, **Member**, **Viewer**) and fully editable.
+Every feature is a **module** an admin can toggle on or off at runtime from
+Admin → Modules; disabled modules vanish from the UI and their APIs stop
+responding.
 
 ## Stack
 
@@ -73,4 +79,6 @@ cd server && .venv/bin/python -m pytest
 
 - [docs/SETUP.md](docs/SETUP.md) — step-by-step Pi installation
 - [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md) — tunnel + DNS for system.calvingunther.com
+- [docs/SMARTHOME.md](docs/SMARTHOME.md) — Home Assistant + bridging Google Nest to Apple HomeKit
+- [docs/DEVSTUDIO.md](docs/DEVSTUDIO.md) — on-device editing, testing, and Claude Code
 - [docs/SECURITY.md](docs/SECURITY.md) — threat model, permission catalogue, hardening notes

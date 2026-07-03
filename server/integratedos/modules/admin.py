@@ -10,8 +10,9 @@ from sqlalchemy.orm import selectinload
 
 from ..audit import audit
 from ..db import get_db
-from ..models import AuditLog, Role, Session, User
+from ..models import AuditLog, Module, Role, Session, User
 from ..permissions import ALL_PERMISSIONS, WILDCARD
+from ..registry import MODULES, MODULES_BY_KEY
 from ..security.deps import client_ip, require_permission
 from ..security.passwords import hash_password
 from ..security.sessions import revoke_user_sessions
@@ -241,6 +242,51 @@ async def delete_role(
     await db.commit()
     await audit(db, "admin.role_deleted", role.name, user=admin, ip=client_ip(request))
     return {"ok": True}
+
+
+class ModuleToggle(BaseModel):
+    enabled: bool
+
+
+@router.get("/modules", dependencies=[require_permission("admin.modules")])
+async def list_modules(db: Annotated[AsyncSession, Depends(get_db)]):
+    rows = {m.key: m.enabled for m in (await db.scalars(select(Module))).all()}
+    return {
+        "modules": [
+            {
+                "key": spec.key,
+                "name": spec.name,
+                "description": spec.description,
+                "toggleable": spec.toggleable,
+                "enabled": True if not spec.toggleable else rows.get(spec.key, spec.default_enabled),
+            }
+            for spec in MODULES
+        ]
+    }
+
+
+@router.post("/modules/{key}")
+async def set_module(
+    key: str,
+    body: ModuleToggle,
+    admin: Annotated[User, require_permission("admin.modules")],
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    spec = MODULES_BY_KEY.get(key)
+    if spec is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown module")
+    if not spec.toggleable:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"The '{key}' module cannot be disabled")
+    row = await db.scalar(select(Module).where(Module.key == key))
+    if row is None:
+        row = Module(key=key, enabled=body.enabled)
+        db.add(row)
+    else:
+        row.enabled = body.enabled
+    await db.commit()
+    await audit(db, "admin.module_toggle", f"{key}={'on' if body.enabled else 'off'}", user=admin, ip=client_ip(request))
+    return {"key": key, "enabled": body.enabled}
 
 
 @router.get("/audit", dependencies=[require_permission("admin.audit")])

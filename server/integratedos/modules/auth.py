@@ -120,8 +120,14 @@ async def logout(
 
 
 @router.get("/me")
-async def me(user: CurrentUser):
-    return {"user": user_payload(user), "all_permissions": ALL_PERMISSIONS}
+async def me(user: CurrentUser, db: Annotated[AsyncSession, Depends(get_db)]):
+    from ..modstate import enabled_map
+
+    return {
+        "user": user_payload(user),
+        "all_permissions": ALL_PERMISSIONS,
+        "modules": await enabled_map(db),
+    }
 
 
 @router.post("/change-password")

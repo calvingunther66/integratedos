@@ -16,15 +16,20 @@ ALL_PERMISSIONS: dict[str, str] = {
     "services.manage": "Start/stop/restart system services and read logs",
     "gpio.use": "Read and toggle GPIO pins",
     "tasks.manage": "Create and manage scheduled tasks",
+    "apps.use": "View self-hosted apps and smart-home status",
+    "apps.manage": "Install, start/stop and configure apps and smart-home services",
+    "dev.use": "Use the Dev Studio: edit code on device, run tests, push to git",
+    "system.update": "Update IntegratedOS itself and restart the service",
     "admin.users": "Manage users and roles",
     "admin.audit": "View the audit log and active sessions",
+    "admin.modules": "Enable or disable feature modules",
 }
 
 WILDCARD = "*"
 
 SEED_ROLES: dict[str, list[str]] = {
     "Admin": [WILDCARD],
-    "Member": ["dashboard.view", "files.read", "files.write", "ai.use"],
+    "Member": ["dashboard.view", "files.read", "files.write", "ai.use", "apps.use"],
     "Viewer": ["dashboard.view"],
 }
 

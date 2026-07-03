@@ -22,11 +22,13 @@ interface AdminRole {
 }
 
 export default function Admin() {
-  const { user } = useAuth();
+  const { user, refresh } = useAuth();
   const canUsers = hasPerm(user, "admin.users");
   const canAudit = hasPerm(user, "admin.audit");
+  const canModules = hasPerm(user, "admin.modules");
   const tabs = [
     ...(canUsers ? [{ id: "users", label: "Users" }, { id: "roles", label: "Roles" }] : []),
+    ...(canModules ? [{ id: "modules", label: "Modules" }] : []),
     ...(canAudit ? [{ id: "audit", label: "Audit log" }, { id: "sessions", label: "Sessions" }] : []),
   ];
   const [tab, setTab] = useState(tabs[0]?.id ?? "users");
@@ -44,6 +46,7 @@ export default function Admin() {
       </div>
       {tab === "users" && canUsers && <UsersTab />}
       {tab === "roles" && canUsers && <RolesTab />}
+      {tab === "modules" && canModules && <ModulesTab onChange={refresh} />}
       {tab === "audit" && canAudit && <AuditTab />}
       {tab === "sessions" && canAudit && <SessionsTab />}
     </div>
@@ -489,6 +492,64 @@ function SessionsTab() {
             ))}
           </tbody>
         </table>
+      </div>
+    </div>
+  );
+}
+
+function ModulesTab({ onChange }: { onChange: () => void }) {
+  const [modules, setModules] = useState<any[]>([]);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const data = await apiGet("/api/admin/modules");
+      setModules(data.modules);
+    } catch (e: any) {
+      setError(e.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function toggle(m: any) {
+    try {
+      await apiPost(`/api/admin/modules/${m.key}`, { enabled: !m.enabled });
+      await load();
+      onChange(); // refresh auth context so nav updates immediately
+    } catch (e: any) {
+      setError(e.message);
+    }
+  }
+
+  return (
+    <div>
+      <p className="muted" style={{ marginTop: 0 }}>
+        Turn features on or off for everyone. Disabled modules disappear from the sidebar and
+        their APIs stop responding. Core modules can't be disabled.
+      </p>
+      {error && <div className="error" style={{ marginBottom: 10 }}>{error}</div>}
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
+        {modules.map((m) => (
+          <div key={m.key} className="card">
+            <div className="row spread">
+              <b>{m.name}</b>
+              {m.toggleable ? (
+                <button className={`switch ${m.enabled ? "on" : ""}`} aria-label={`Toggle ${m.name}`} onClick={() => toggle(m)} />
+              ) : (
+                <span className="badge">
+                  <span className="s-dot s-good" />
+                  core
+                </span>
+              )}
+            </div>
+            <p className="muted" style={{ fontSize: 12.5, margin: "6px 0 0" }}>
+              {m.description}
+            </p>
+          </div>
+        ))}
       </div>
     </div>
   );

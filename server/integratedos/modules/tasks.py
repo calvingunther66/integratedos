@@ -14,7 +14,9 @@ from ..models import ScheduledTask, TaskRun, User
 from ..scheduler import run_task, schedule_job, unschedule_job
 from ..security.deps import client_ip, require_permission
 
-router = APIRouter(prefix="/api/tasks", tags=["tasks"])
+from ..modstate import require_module
+
+router = APIRouter(prefix="/api/tasks", tags=["tasks"], dependencies=[require_module("tasks")])
 
 
 class TaskCreateBody(BaseModel):

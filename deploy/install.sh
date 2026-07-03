@@ -13,14 +13,20 @@ set -euo pipefail
 APP_DIR=/opt/integratedos
 DATA_DIR=/var/lib/integratedos
 FILES_DIR=/srv/integratedos/files
+APPS_DIR=/srv/integratedos/apps
+WORKSPACE_DIR=/var/lib/integratedos/workspace
 CONF_DIR=/etc/integratedos
 SERVICE_USER=integratedos
 DEFAULT_MODEL="llama3.1:8b"
 SKIP_OLLAMA=0
+SKIP_DOCKER=0
+SKIP_CLAUDE=0
 
 for arg in "$@"; do
   case "$arg" in
     --skip-ollama) SKIP_OLLAMA=1 ;;
+    --skip-docker) SKIP_DOCKER=1 ;;
+    --skip-claude) SKIP_CLAUDE=1 ;;
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
 done
@@ -47,21 +53,18 @@ fi
 usermod --shell /bin/bash "$SERVICE_USER"
 # GPIO access on Raspberry Pi OS.
 getent group gpio >/dev/null && usermod -aG gpio "$SERVICE_USER" || true
-mkdir -p "$DATA_DIR" "$FILES_DIR/users" "$FILES_DIR/shared" "$CONF_DIR"
+mkdir -p "$DATA_DIR" "$FILES_DIR/users" "$FILES_DIR/shared" "$APPS_DIR" "$WORKSPACE_DIR" "$CONF_DIR"
 chown -R "$SERVICE_USER:$SERVICE_USER" "$DATA_DIR" "$(dirname "$FILES_DIR")"
 
 step "Syncing application to $APP_DIR"
 if [[ "$REPO_ROOT" != "$APP_DIR" ]]; then
   mkdir -p "$APP_DIR"
-  # rsync keeps re-runs fast and removes deleted files; exclude build/runtime dirs.
+  # Keep .git so the System Update module can `git pull` in place; exclude only
+  # build/runtime dirs.
+  command -v rsync >/dev/null || apt-get install -y -qq rsync >/dev/null
   rsync -a --delete \
-    --exclude '.git' --exclude 'server/.venv' --exclude 'web/node_modules' \
-    --exclude 'web/dist' "$REPO_ROOT/" "$APP_DIR/" 2>/dev/null || {
-    apt-get install -y -qq rsync >/dev/null
-    rsync -a --delete \
-      --exclude '.git' --exclude 'server/.venv' --exclude 'web/node_modules' \
-      --exclude 'web/dist' "$REPO_ROOT/" "$APP_DIR/"
-  }
+    --exclude 'server/.venv' --exclude 'web/node_modules' --exclude 'web/dist' \
+    "$REPO_ROOT/" "$APP_DIR/"
 fi
 
 step "Building the Python backend"
@@ -91,7 +94,14 @@ INTEGRATEDOS_COOKIE_SECURE=true
 INTEGRATEDOS_OLLAMA_URL=http://127.0.0.1:11434
 INTEGRATEDOS_OLLAMA_DEFAULT_MODEL=$DEFAULT_MODEL
 # systemd units manageable from the web UI (comma-separated)
-INTEGRATEDOS_SERVICE_ALLOWLIST=integratedos,cloudflared,ollama,ssh
+INTEGRATEDOS_SERVICE_ALLOWLIST=integratedos,cloudflared,ollama,ssh,docker
+# System Update + Dev Studio
+INTEGRATEDOS_REPO_DIR=$APP_DIR
+INTEGRATEDOS_DEV_WORKSPACE=$WORKSPACE_DIR
+INTEGRATEDOS_CLAUDE_BIN=claude
+# Apps / Smart Home (Docker)
+INTEGRATEDOS_APPS_DATA_DIR=$APPS_DIR
+INTEGRATEDOS_COMPOSE_COMMAND=docker compose
 EOF
   chmod 640 "$CONF_DIR/config.env"
   chown root:"$SERVICE_USER" "$CONF_DIR/config.env"
@@ -102,6 +112,26 @@ install -m 0440 "$APP_DIR/deploy/sudoers.d-integratedos" /etc/sudoers.d/integrat
 visudo -cf /etc/sudoers.d/integratedos >/dev/null
 install -m 0644 "$APP_DIR/deploy/integratedos.service" /etc/systemd/system/integratedos.service
 systemctl daemon-reload
+
+# The service user must trust the root-owned git checkout (System Update module).
+sudo -u "$SERVICE_USER" git config --global --add safe.directory "$APP_DIR" || true
+
+if [[ "$SKIP_DOCKER" == "0" ]]; then
+  step "Installing Docker (Apps & Smart Home)"
+  if ! command -v docker &>/dev/null; then
+    curl -fsSL https://get.docker.com | sh
+  fi
+  systemctl enable --now docker || true
+  usermod -aG docker "$SERVICE_USER"
+  chown -R "$SERVICE_USER:$SERVICE_USER" "$APPS_DIR"
+fi
+
+if [[ "$SKIP_CLAUDE" == "0" ]]; then
+  step "Installing Claude Code CLI (Dev Studio)"
+  npm install -g @anthropic-ai/claude-code >/dev/null 2>&1 \
+    || echo "Claude Code install failed — install later with: sudo npm install -g @anthropic-ai/claude-code"
+  chown -R "$SERVICE_USER:$SERVICE_USER" "$WORKSPACE_DIR"
+fi
 
 step "Initialising database"
 cd "$APP_DIR/server"
@@ -170,5 +200,13 @@ Finish by connecting the Cloudflare Tunnel (one-time, interactive):
 
 Then open https://system.calvingunther.com
 Full walkthrough: docs/CLOUDFLARE.md
+
+Optional next steps inside the web UI:
+  • Smart Home & Apps → install Home Assistant, then follow docs/SMARTHOME.md
+    to bridge Google Nest devices to Apple HomeKit.
+  • Dev Studio → "Set up workspace", then use the Claude Code terminal to edit
+    and test on device before pushing (run `claude login` once as the service
+    user, or `sudo -u integratedos claude login`). See docs/DEVSTUDIO.md.
+  • Admin → Modules to enable/disable features per your needs.
 ──────────────────────────────────────────────────────────────
 EOF

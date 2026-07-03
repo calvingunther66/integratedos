@@ -17,7 +17,9 @@ from ..db import get_db
 from ..models import User
 from ..security.deps import client_ip, require_permission
 
-router = APIRouter(prefix="/api/files", tags=["files"])
+from ..modstate import require_module
+
+router = APIRouter(prefix="/api/files", tags=["files"], dependencies=[require_module("files")])
 
 # Virtual roots: "home" (per-user, private) and "shared" (all file users).
 _FORBIDDEN_NAMES = {"", ".", ".."}

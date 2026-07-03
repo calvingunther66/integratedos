@@ -13,7 +13,9 @@ from ..drivers.gpio import GpioError, get_gpio_driver
 from ..models import GpioPin, User
 from ..security.deps import client_ip, require_permission
 
-router = APIRouter(prefix="/api/gpio", tags=["gpio"])
+from ..modstate import require_module
+
+router = APIRouter(prefix="/api/gpio", tags=["gpio"], dependencies=[require_module("gpio")])
 
 # BCM lines exposed on the 40-pin header.
 VALID_LINES = set(range(0, 28))

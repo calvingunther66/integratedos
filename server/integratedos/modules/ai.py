@@ -21,7 +21,9 @@ from ..db import get_db
 from ..models import User
 from ..security.deps import client_ip, require_permission
 
-router = APIRouter(prefix="/api/ai", tags=["ai"])
+from ..modstate import require_module
+
+router = APIRouter(prefix="/api/ai", tags=["ai"], dependencies=[require_module("ai")])
 
 
 class ChatMessage(BaseModel):

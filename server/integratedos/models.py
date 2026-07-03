@@ -78,6 +78,14 @@ class AuditLog(Base):
     ip: Mapped[str] = mapped_column(String(64), default="")
 
 
+class Module(Base):
+    __tablename__ = "modules"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    enabled: Mapped[bool] = mapped_column(default=True)
+
+
 class GpioPin(Base):
     __tablename__ = "gpio_pins"
     __table_args__ = (UniqueConstraint("line"),)

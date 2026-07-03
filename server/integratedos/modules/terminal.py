@@ -34,6 +34,11 @@ def _set_winsize(fd: int, rows: int, cols: int) -> None:
 
 @router.websocket("/ws")
 async def terminal_ws(websocket: WebSocket):
+    from ..modstate import is_enabled
+
+    if not await is_enabled("terminal"):
+        await websocket.close(code=4409)
+        return
     async with db_session() as db:
         user = await ws_current_user(websocket, db, "terminal.use")
         await audit(db, "terminal.open", user=user)

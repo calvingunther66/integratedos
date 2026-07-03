@@ -31,10 +31,15 @@ likely take over the device:
 | `ai.manage` | Download/delete models (disk + bandwidth) |
 | `terminal.use` ★ | **Arbitrary shell** as the service user |
 | `tasks.manage` ★ | **Arbitrary commands** on a schedule as the service user |
+| `dev.use` ★ | **Edit code + arbitrary shell/Claude Code** in the workspace, push to git |
+| `apps.use` | View self-hosted apps and smart-home status |
+| `apps.manage` ★ | Install/run Docker apps → effectively root via the Docker socket |
+| `system.update` ★ | Pull + run the update script as root and restart the service |
 | `power.use` | Reboot / shutdown |
 | `services.manage` | Start/stop allowlisted systemd units, read their logs |
 | `gpio.use` | Drive physical pins (relays etc.) |
 | `admin.users` ★ | Create users/roles → can grant themselves anything |
+| `admin.modules` | Enable/disable feature modules for everyone |
 | `admin.audit` | Read audit log, revoke sessions |
 
 ## OS-level containment
@@ -44,9 +49,16 @@ likely take over the device:
   `deploy/sudoers.d-integratedos`: `systemctl start/stop/restart *.service`,
   `reboot`, `poweroff`, and `journalctl -u`. The app further restricts service
   control to `INTEGRATEDOS_SERVICE_ALLOWLIST`.
-- The web terminal and scheduled tasks execute as the service user — they are
-  intentionally powerful; grant `terminal.use`/`tasks.manage` only to people
-  you'd hand SSH access to.
+- The web terminal, scheduled tasks, and Dev Studio execute as the service
+  user — they are intentionally powerful; grant `terminal.use` / `tasks.manage`
+  / `dev.use` only to people you'd hand SSH access to.
+- `apps.manage` uses the Docker socket (the service user is in the `docker`
+  group). Membership in `docker` is root-equivalent by design — treat
+  `apps.manage` as an admin-level grant.
+- `system.update` runs `deploy/update.sh` via a single, specific sudoers grant
+  (not general sudo) and restarts only the `integratedos` unit. Dev Studio
+  works in a **separate** workspace clone so in-progress edits never touch the
+  live service until an explicit update.
 - File storage is sandboxed: every path is resolved and verified to stay under
   `INTEGRATEDOS_FILES_ROOT` (symlink escapes are neutralised by resolution),
   and per-user directories are separate from `shared/`.

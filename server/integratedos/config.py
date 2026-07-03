@@ -48,6 +48,23 @@ class Settings(BaseSettings):
     # Max upload size in MiB for the file manager.
     max_upload_mib: int = 2048
 
+    # --- System update / Dev Studio ---
+    # Deployed source tree (git checkout). Updates and Dev Studio operate here.
+    repo_dir: Path = Path("/opt/integratedos")
+    git_default_branch: str = "main"
+    # Command used to restart the service after an update (via sudo). The
+    # .service suffix matches the sudoers grant for `systemctl restart *.service`.
+    restart_command: str = "sudo -n systemctl restart integratedos.service"
+    # Dev Studio workspace: an editable clone where Claude Code and tests run
+    # before changes are pushed. Kept separate from the running deployment.
+    dev_workspace: Path = Path("/var/lib/integratedos/workspace")
+    dev_repo_url: str = ""  # git remote for the workspace clone
+    claude_bin: str = "claude"  # Claude Code CLI, if installed
+
+    # --- Apps / Smart Home (Docker) ---
+    apps_data_dir: Path = Path("/srv/integratedos/apps")
+    compose_command: str = "docker compose"
+
     @property
     def db_url(self) -> str:
         if self.database_url:

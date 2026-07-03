@@ -6,9 +6,12 @@ import Dashboard from "./pages/Dashboard";
 import Files from "./pages/Files";
 import TerminalPage from "./pages/Terminal";
 import AiChat from "./pages/AiChat";
+import SmartHome from "./pages/SmartHome";
+import DevStudio from "./pages/DevStudio";
 import Power from "./pages/Power";
 import Gpio from "./pages/Gpio";
 import Tasks from "./pages/Tasks";
+import Update from "./pages/Update";
 import Admin from "./pages/Admin";
 import Settings from "./pages/Settings";
 
@@ -17,19 +20,24 @@ interface NavEntry {
   label: string;
   icon: string;
   perm: string | null;
+  /** Module key this nav entry belongs to (must be enabled). */
+  module: string | null;
   element: React.ReactNode;
 }
 
 const NAV: NavEntry[] = [
-  { path: "/", label: "Dashboard", icon: "▤", perm: "dashboard.view", element: <Dashboard /> },
-  { path: "/files", label: "Files", icon: "🗀", perm: "files.read", element: <Files /> },
-  { path: "/ai", label: "AI Chat", icon: "✦", perm: "ai.use", element: <AiChat /> },
-  { path: "/terminal", label: "Terminal", icon: "❯", perm: "terminal.use", element: <TerminalPage /> },
-  { path: "/power", label: "Power & Services", icon: "⏻", perm: "power.use|services.manage", element: <Power /> },
-  { path: "/gpio", label: "GPIO", icon: "⎍", perm: "gpio.use", element: <Gpio /> },
-  { path: "/tasks", label: "Scheduled Tasks", icon: "◷", perm: "tasks.manage", element: <Tasks /> },
-  { path: "/admin", label: "Admin", icon: "⚙", perm: "admin.users|admin.audit", element: <Admin /> },
-  { path: "/settings", label: "Settings", icon: "☰", perm: null, element: <Settings /> },
+  { path: "/", label: "Dashboard", icon: "▤", perm: "dashboard.view", module: "dashboard", element: <Dashboard /> },
+  { path: "/files", label: "Files", icon: "🗀", perm: "files.read", module: "files", element: <Files /> },
+  { path: "/ai", label: "AI Chat", icon: "✦", perm: "ai.use", module: "ai", element: <AiChat /> },
+  { path: "/smart-home", label: "Smart Home & Apps", icon: "⌂", perm: "apps.use|apps.manage", module: "apps", element: <SmartHome /> },
+  { path: "/terminal", label: "Terminal", icon: "❯", perm: "terminal.use", module: "terminal", element: <TerminalPage /> },
+  { path: "/dev", label: "Dev Studio", icon: "⟨⟩", perm: "dev.use", module: "dev", element: <DevStudio /> },
+  { path: "/power", label: "Power & Services", icon: "⏻", perm: "power.use|services.manage", module: "power", element: <Power /> },
+  { path: "/gpio", label: "GPIO", icon: "⎍", perm: "gpio.use", module: "gpio", element: <Gpio /> },
+  { path: "/tasks", label: "Scheduled Tasks", icon: "◷", perm: "tasks.manage", module: "tasks", element: <Tasks /> },
+  { path: "/update", label: "System Update", icon: "⭯", perm: "system.update", module: "update", element: <Update /> },
+  { path: "/admin", label: "Admin", icon: "⚙", perm: "admin.users|admin.audit|admin.modules", module: "admin", element: <Admin /> },
+  { path: "/settings", label: "Settings", icon: "☰", perm: null, module: null, element: <Settings /> },
 ];
 
 function allowed(perm: string | null, user: ReturnType<typeof useAuth>["user"]): boolean {
@@ -38,7 +46,7 @@ function allowed(perm: string | null, user: ReturnType<typeof useAuth>["user"]):
 }
 
 export default function App() {
-  const { user, loading, logout } = useAuth();
+  const { user, modules, loading, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -52,7 +60,9 @@ export default function App() {
 
   if (!user) return <Login />;
 
-  const items = NAV.filter((n) => allowed(n.perm, user));
+  const items = NAV.filter(
+    (n) => allowed(n.perm, user) && (n.module === null || modules[n.module] !== false)
+  );
   const fallback = items[0]?.path ?? "/settings";
 
   return (
