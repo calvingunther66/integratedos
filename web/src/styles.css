@@ -330,6 +330,18 @@ th.num {
   border-radius: 50%;
 }
 
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--page);
+  border: 1px solid var(--border);
+  color: var(--ink-2);
+}
+
 .s-good {
   background: var(--good);
 }

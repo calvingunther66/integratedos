@@ -37,6 +37,7 @@ MODULES: tuple[ModuleSpec, ...] = (
     ModuleSpec("tasks", "Scheduled Tasks", "Cron-scheduled commands", ("tasks.manage",)),
     ModuleSpec("network", "Network", "Cloudflare hostnames, Tailscale VPN, Wake-on-LAN", ("network.manage",)),
     ModuleSpec("tracker", "Device Tracker", "Track Bluetooth devices like an AirTag", ("tracker.use",)),
+    ModuleSpec("games", "Game Servers", "Host Minecraft (Java/Bedrock) servers", ("games.use", "games.manage")),
     ModuleSpec("backup", "Backups", "Scheduled and on-demand system backups", ("backups.manage",)),
     ModuleSpec("update", "System Update", "Update IntegratedOS itself", ("system.update",)),
     ModuleSpec("admin", "Admin", "Users, roles, modules, audit", ("admin.users", "admin.audit", "admin.modules"), toggleable=False),

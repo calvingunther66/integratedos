@@ -225,6 +225,8 @@ Full walkthrough: docs/CLOUDFLARE.md
 Optional next steps inside the web UI:
   • Smart Home & Apps → install Home Assistant, then follow docs/SMARTHOME.md
     to bridge Google Nest devices to Apple HomeKit.
+  • Game Servers → host Minecraft Java/Bedrock servers in Docker (docs/GAMES.md).
+    Open the game port (Tailscale or a router port-forward) so friends can join.
   • Dev Studio → "Set up workspace", then use the Claude Code terminal to edit
     and test on device before pushing (run `claude login` once as the service
     user, or `sudo -u integratedos claude login`). See docs/DEVSTUDIO.md.

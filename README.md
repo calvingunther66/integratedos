@@ -19,6 +19,7 @@ One web app, multiple users, per-feature permissions.
 | **Scheduled Tasks** | Cron-scheduled shell commands with captured output history and run-now | `tasks.manage` |
 | **Network** | Publish local services at public Cloudflare hostnames, Tailscale VPN, and Wake-on-LAN for your other machines | `network.manage` |
 | **Device Tracker** | Track a Flipper Zero or any Bluetooth device AirTag-style: generate a MAC, live presence, signal/distance, last-seen, and arrive/leave alerts | `tracker.use` |
+| **Game Servers** | Host one or many Minecraft servers — **Java and/or Bedrock** — in Docker (itzg images): create, start/stop/restart, live RCON console, per-server version/memory/gamemode | `games.use` / `games.manage` |
 | **Backups** | On-demand + scheduled snapshots of the DB, config and app definitions, with retention and off-device download | `backups.manage` |
 | **System Update** | Live self-update: check git, pull, rebuild, and restart with streamed output | `system.update` |
 | **Admin** | User & role management (custom permission sets), **module enable/disable**, audit log, active-session revocation | `admin.users` / `admin.audit` / `admin.modules` |
@@ -87,4 +88,5 @@ cd server && .venv/bin/python -m pytest
 - [docs/DEVSTUDIO.md](docs/DEVSTUDIO.md) — on-device editing, testing, and Claude Code
 - [docs/NETWORK.md](docs/NETWORK.md) — Cloudflare hostnames, Tailscale VPN, Wake-on-LAN
 - [docs/TRACKER.md](docs/TRACKER.md) — track a Flipper Zero / BLE device like an AirTag
+- [docs/GAMES.md](docs/GAMES.md) — host Minecraft Java/Bedrock servers
 - [docs/SECURITY.md](docs/SECURITY.md) — threat model, permission catalogue, hardening notes

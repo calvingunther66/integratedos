@@ -165,6 +165,35 @@ class FindMyLocation(Base):
     beacon: Mapped[FindMyBeacon] = relationship(back_populates="locations")
 
 
+class GameServer(Base):
+    """A self-hosted Minecraft server (Java or Bedrock) run in Docker.
+
+    Each server is its own docker-compose project under
+    ``apps_data_dir/minecraft/<id>`` using the itzg/minecraft-server (Java) or
+    itzg/minecraft-bedrock-server (Bedrock) images. Multiple servers can run
+    side by side on different ports.
+    """
+
+    __tablename__ = "game_servers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(48), unique=True)
+    edition: Mapped[str] = mapped_column(String(8), default="java")  # java | bedrock
+    # Java only: the server flavour passed to itzg's TYPE (VANILLA/PAPER/FABRIC/FORGE).
+    server_type: Mapped[str] = mapped_column(String(16), default="VANILLA")
+    version: Mapped[str] = mapped_column(String(24), default="LATEST")
+    port: Mapped[int] = mapped_column(Integer, unique=True)
+    memory_mb: Mapped[int] = mapped_column(Integer, default=2048)
+    motd: Mapped[str] = mapped_column(String(128), default="An IntegratedOS Minecraft server")
+    difficulty: Mapped[str] = mapped_column(String(12), default="normal")
+    gamemode: Mapped[str] = mapped_column(String(12), default="survival")
+    max_players: Mapped[int] = mapped_column(Integer, default=10)
+    autostart: Mapped[bool] = mapped_column(default=True)  # docker restart policy
+    # RCON password for the Java console (never returned to clients).
+    rcon_password: Mapped[str] = mapped_column(String(64), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class Module(Base):
     __tablename__ = "modules"
 
