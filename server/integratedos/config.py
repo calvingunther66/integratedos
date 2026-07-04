@@ -72,6 +72,18 @@ class Settings(BaseSettings):
     findmy_account_file: Path = Path("/var/lib/integratedos/findmy/account.json")
     findmy_poll_minutes: int = 15
 
+    # --- Sensors (K) ---
+    sensor_poll_seconds: int = 30
+
+    # --- Automations (J) ---
+    # How often metric-threshold rules are evaluated against live system stats.
+    automation_poll_seconds: int = 20
+
+    # --- Data backups / restic (M) ---
+    restic_bin: str = "restic"
+    # File holding the restic repository password (mode 600, owned by the service user).
+    restic_password_file: Path = Path("/var/lib/integratedos/restic.pass")
+
     @property
     def db_url(self) -> str:
         if self.database_url:

@@ -32,6 +32,9 @@ EVENT_LABELS: dict[str, str] = {
     "backup": "Backup completed",
     "tracker.arrived": "Tracked device came in range",
     "tracker.left": "Tracked device left range",
+    "automation.fired": "Automation rule fired",
+    "status.down": "Monitored service went down",
+    "status.up": "Monitored service recovered",
 }
 
 DEFAULT_CONFIG = {
@@ -79,3 +82,17 @@ def notify(event: str, message: str) -> None:
         asyncio.get_running_loop().create_task(task())
     except RuntimeError:
         pass  # no loop (sync context) — skip
+
+
+async def send_direct(title: str, message: str) -> bool:
+    """Send a notification unconditionally (if a webhook is configured).
+
+    Used by automation "notify" actions, where the whole point of the rule is
+    to send — so it isn't gated on the per-event subscription list. Returns
+    whether a send was attempted.
+    """
+    cfg = await get_config()
+    if not cfg["enabled"] or not cfg["url"]:
+        return False
+    await _send(cfg["url"], cfg["format"], f"IntegratedOS: {title}", message)
+    return True

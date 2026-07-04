@@ -17,6 +17,7 @@ from .modules import (
     ai,
     apps,
     auth,
+    automations,
     backup,
     dashboard,
     dev,
@@ -25,10 +26,13 @@ from .modules import (
     gpio,
     network,
     power,
+    sensors,
+    status,
     tasks,
     terminal,
     tracker,
     update,
+    vault,
 )
 from .scheduler import start_scheduler, stop_scheduler
 
@@ -48,20 +52,28 @@ async def lifespan(app: FastAPI):
     await gpio.restore_pins()
     await start_scheduler()
     await backup.init_backup_schedule()
+    await automations.init_automation_schedules()
+    await vault.init_vault_schedule()
     import asyncio
 
     presence_task = asyncio.create_task(tracker.presence_monitor())
     tracker.init_findmy_schedule()
+    automation_task = asyncio.create_task(automations.automation_monitor())
+    sensor_task = asyncio.create_task(sensors.sensor_monitor())
+    status_task = asyncio.create_task(status.status_monitor())
     log.info("IntegratedOS %s started", __version__)
     yield
     presence_task.cancel()
+    automation_task.cancel()
+    sensor_task.cancel()
+    status_task.cancel()
     stop_scheduler()
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title="IntegratedOS", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
 
-    for module in (auth, dashboard, files, terminal, ai, apps, dev, power, gpio, tasks, network, tracker, games, backup, update, admin):
+    for module in (auth, dashboard, files, terminal, ai, apps, dev, power, gpio, tasks, network, tracker, games, automations, sensors, status, vault, backup, update, admin):
         app.include_router(module.router)
 
     @app.get("/api/health")

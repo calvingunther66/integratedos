@@ -241,3 +241,114 @@ class TaskRun(Base):
     output: Mapped[str] = mapped_column(Text, default="")
 
     task: Mapped[ScheduledTask] = relationship(back_populates="runs")
+
+
+class AutomationRule(Base):
+    """An event→action rule: when a trigger fires, run an action.
+
+    trigger_type:  metric | schedule | webhook
+    action_type:   notify | run_task | service | data_backup
+    Both carry a small JSON config (thresholds, cron, task id, unit…).
+    """
+
+    __tablename__ = "automation_rules"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64))
+    enabled: Mapped[bool] = mapped_column(default=True)
+    trigger_type: Mapped[str] = mapped_column(String(16))
+    trigger_json: Mapped[str] = mapped_column(Text, default="{}")
+    action_type: Mapped[str] = mapped_column(String(16))
+    action_json: Mapped[str] = mapped_column(Text, default="{}")
+    # For webhook triggers: the secret path token (unique). Never re-shown fully.
+    hook_token: Mapped[str | None] = mapped_column(String(32), unique=True, default=None)
+    # Edge state so metric rules fire on the crossing, not every tick.
+    last_state: Mapped[bool] = mapped_column(default=False)
+    last_fired: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    fire_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    @property
+    def trigger(self) -> dict:
+        return json.loads(self.trigger_json)
+
+    @trigger.setter
+    def trigger(self, value: dict) -> None:
+        self.trigger_json = json.dumps(value)
+
+    @property
+    def action(self) -> dict:
+        return json.loads(self.action_json)
+
+    @action.setter
+    def action(self, value: dict) -> None:
+        self.action_json = json.dumps(value)
+
+
+class Sensor(Base):
+    """A hardware sensor channel sampled on a schedule (I²C / 1-Wire / SoC)."""
+
+    __tablename__ = "sensors"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(24))  # ds18b20 | bme280 | dht22 | cpu_temp | mock
+    address: Mapped[str] = mapped_column(String(64), default="")  # 1-wire id / i2c addr
+    channel: Mapped[str] = mapped_column(String(24), default="value")  # temperature|humidity|pressure|value
+    unit: Mapped[str] = mapped_column(String(12), default="")
+    enabled: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_value: Mapped[float | None] = mapped_column(default=None)
+    last_read: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+    readings: Mapped[list[SensorReading]] = relationship(
+        back_populates="sensor", cascade="all, delete-orphan"
+    )
+
+
+class SensorReading(Base):
+    __tablename__ = "sensor_readings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sensor_id: Mapped[int] = mapped_column(ForeignKey("sensors.id", ondelete="CASCADE"), index=True)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    value: Mapped[float] = mapped_column()
+
+    sensor: Mapped[Sensor] = relationship(back_populates="readings")
+
+
+class StatusMonitor(Base):
+    """An uptime monitor for the public status page (HTTP / TCP / service)."""
+
+    __tablename__ = "status_monitors"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(12), default="http")  # http | tcp | service
+    target: Mapped[str] = mapped_column(String(256))  # url | host:port | unit name
+    interval_seconds: Mapped[int] = mapped_column(Integer, default=60)
+    enabled: Mapped[bool] = mapped_column(default=True)
+    public: Mapped[bool] = mapped_column(default=True)  # show on the public page
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_ok: Mapped[bool | None] = mapped_column(default=None)
+    last_checked: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    last_latency_ms: Mapped[int | None] = mapped_column(Integer, default=None)
+    last_detail: Mapped[str] = mapped_column(String(256), default="")
+
+    checks: Mapped[list[StatusCheck]] = relationship(
+        back_populates="monitor", cascade="all, delete-orphan"
+    )
+
+
+class StatusCheck(Base):
+    __tablename__ = "status_checks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    monitor_id: Mapped[int] = mapped_column(
+        ForeignKey("status_monitors.id", ondelete="CASCADE"), index=True
+    )
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    ok: Mapped[bool] = mapped_column(default=False)
+    latency_ms: Mapped[int | None] = mapped_column(Integer, default=None)
+
+    monitor: Mapped[StatusMonitor] = relationship(back_populates="checks")

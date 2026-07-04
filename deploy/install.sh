@@ -45,7 +45,7 @@ step() { echo -e "\n\033[1;34m==> $*\033[0m"; }
 step "Installing system packages"
 apt-get update -qq
 apt-get install -y -qq git curl python3 python3-venv python3-dev python3-yaml \
-  build-essential libffi-dev nodejs npm bluez >/dev/null
+  build-essential libffi-dev nodejs npm bluez restic >/dev/null
 # The service user needs the bluetooth group to run BLE scans (Device Tracker).
 getent group bluetooth >/dev/null && systemctl enable --now bluetooth 2>/dev/null || true
 
@@ -61,6 +61,15 @@ getent group gpio >/dev/null && usermod -aG gpio "$SERVICE_USER" || true
 getent group bluetooth >/dev/null && usermod -aG bluetooth "$SERVICE_USER" || true
 mkdir -p "$DATA_DIR" "$FILES_DIR/users" "$FILES_DIR/shared" "$APPS_DIR" "$WORKSPACE_DIR" "$CONF_DIR"
 chown -R "$SERVICE_USER:$SERVICE_USER" "$DATA_DIR" "$(dirname "$FILES_DIR")"
+
+# restic repository password (Data Backups). Generate once; keep a copy to be
+# able to restore. Owned by the service user, readable only by them.
+RESTIC_PASS_FILE="$DATA_DIR/restic.pass"
+if [[ ! -f "$RESTIC_PASS_FILE" ]]; then
+  (umask 077; head -c 32 /dev/urandom | base64 > "$RESTIC_PASS_FILE")
+  chown "$SERVICE_USER:$SERVICE_USER" "$RESTIC_PASS_FILE"
+  chmod 600 "$RESTIC_PASS_FILE"
+fi
 
 step "Syncing application to $APP_DIR"
 if [[ "$REPO_ROOT" != "$APP_DIR" ]]; then
@@ -113,6 +122,15 @@ INTEGRATEDOS_COMPOSE_COMMAND=docker compose
 INTEGRATEDOS_FINDMY_ANISETTE_URL=http://127.0.0.1:6969
 INTEGRATEDOS_FINDMY_ACCOUNT_FILE=$DATA_DIR/findmy/account.json
 INTEGRATEDOS_FINDMY_POLL_MINUTES=15
+# Sensors (K): how often registered sensors are sampled.
+#   For DS18B20 add "dtoverlay=w1-gpio" to /boot/firmware/config.txt; for I²C
+#   enable it via raspi-config. See docs/SENSORS.md.
+INTEGRATEDOS_SENSOR_POLL_SECONDS=30
+# Automations (J): how often metric-threshold rules are evaluated.
+INTEGRATEDOS_AUTOMATION_POLL_SECONDS=20
+# Data Backups (M): restic binary + repository password file (keep a copy!).
+INTEGRATEDOS_RESTIC_BIN=restic
+INTEGRATEDOS_RESTIC_PASSWORD_FILE=$DATA_DIR/restic.pass
 EOF
   chmod 640 "$CONF_DIR/config.env"
   chown root:"$SERVICE_USER" "$CONF_DIR/config.env"

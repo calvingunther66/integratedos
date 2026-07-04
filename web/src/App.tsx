@@ -14,6 +14,10 @@ import Tasks from "./pages/Tasks";
 import Network from "./pages/Network";
 import Tracker from "./pages/Tracker";
 import Games from "./pages/Games";
+import Automations from "./pages/Automations";
+import Sensors from "./pages/Sensors";
+import StatusPage from "./pages/StatusPage";
+import DataBackups from "./pages/DataBackups";
 import Backups from "./pages/Backups";
 import Update from "./pages/Update";
 import Admin from "./pages/Admin";
@@ -42,6 +46,10 @@ const NAV: NavEntry[] = [
   { path: "/network", label: "Network", icon: "⇄", perm: "network.manage", module: "network", element: <Network /> },
   { path: "/tracker", label: "Device Tracker", icon: "◎", perm: "tracker.use", module: "tracker", element: <Tracker /> },
   { path: "/games", label: "Game Servers", icon: "◱", perm: "games.use|games.manage", module: "games", element: <Games /> },
+  { path: "/automations", label: "Automations", icon: "⚡", perm: "automations.manage", module: "automations", element: <Automations /> },
+  { path: "/sensors", label: "Sensors", icon: "🌡", perm: "sensors.use|sensors.manage", module: "sensors", element: <Sensors /> },
+  { path: "/status", label: "Status Page", icon: "◉", perm: "status.manage", module: "status", element: <StatusPage /> },
+  { path: "/data-backups", label: "Data Backups", icon: "⛁", perm: "datavault.manage", module: "vault", element: <DataBackups /> },
   { path: "/backups", label: "Backups", icon: "⛃", perm: "backups.manage", module: "backup", element: <Backups /> },
   { path: "/update", label: "System Update", icon: "⭯", perm: "system.update", module: "update", element: <Update /> },
   { path: "/admin", label: "Admin", icon: "⚙", perm: "admin.users|admin.audit|admin.modules", module: "admin", element: <Admin /> },

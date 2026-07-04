@@ -108,6 +108,56 @@ services:
     restart: unless-stopped
 """
 
+NTFY_COMPOSE = """\
+services:
+  ntfy:
+    image: binwiederhier/ntfy:latest
+    container_name: integratedos-ntfy
+    command: serve
+    environment:
+      - NTFY_BASE_URL=http://localhost:2586
+      - NTFY_LISTEN_HTTP=:2586
+    ports:
+      - "2586:2586"
+    volumes:
+      - ./cache:/var/cache/ntfy
+      - ./etc:/etc/ntfy
+    restart: unless-stopped
+"""
+
+GOTIFY_COMPOSE = """\
+services:
+  gotify:
+    image: gotify/server:latest
+    container_name: integratedos-gotify
+    ports:
+      - "2587:80"
+    environment:
+      - GOTIFY_DEFAULTUSER_PASS=changeme
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+"""
+
+CONDUIT_COMPOSE = """\
+services:
+  conduit:
+    image: matrixconduit/matrix-conduit:latest
+    container_name: integratedos-conduit
+    ports:
+      - "6167:6167"
+    environment:
+      - CONDUIT_SERVER_NAME=matrix.localhost
+      - CONDUIT_DATABASE_BACKEND=rocksdb
+      - CONDUIT_DATABASE_PATH=/var/lib/matrix-conduit/
+      - CONDUIT_PORT=6167
+      - CONDUIT_ALLOW_REGISTRATION=true
+      - CONDUIT_MAX_REQUEST_SIZE=20000000
+    volumes:
+      - ./data:/var/lib/matrix-conduit/
+    restart: unless-stopped
+"""
+
 MOSQUITTO_CONF = """\
 listener 1883
 allow_anonymous true
@@ -171,6 +221,30 @@ CATALOG: tuple[AppSpec, ...] = (
         description="Self-hosted uptime monitor with status pages.",
         default_port=3001,
         compose=UPTIME_KUMA_COMPOSE,
+    ),
+    AppSpec(
+        key="ntfy",
+        name="ntfy",
+        category="Communication",
+        description="Self-hosted push notifications over pub/sub topics — point IntegratedOS notifications at your own server.",
+        default_port=2586,
+        compose=NTFY_COMPOSE,
+    ),
+    AppSpec(
+        key="gotify",
+        name="Gotify",
+        category="Communication",
+        description="Self-hosted push notification server with a web UI and mobile apps.",
+        default_port=2587,
+        compose=GOTIFY_COMPOSE,
+    ),
+    AppSpec(
+        key="conduit",
+        name="Matrix (Conduit)",
+        category="Communication",
+        description="Lightweight single-binary Matrix homeserver — run your own chat that federates with the Matrix network.",
+        default_port=6167,
+        compose=CONDUIT_COMPOSE,
     ),
 )
 

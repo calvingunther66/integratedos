@@ -20,6 +20,10 @@ One web app, multiple users, per-feature permissions.
 | **Network** | Publish local services at public Cloudflare hostnames, Tailscale VPN, and Wake-on-LAN for your other machines | `network.manage` |
 | **Device Tracker** | Track a Flipper Zero or any Bluetooth device AirTag-style: generate a MAC, live presence, signal/distance, last-seen, and arrive/leave alerts | `tracker.use` |
 | **Game Servers** | Host one or many Minecraft servers — **Java and/or Bedrock** — in Docker (itzg images): create, start/stop/restart, live RCON console, per-server version/memory/gamemode | `games.use` / `games.manage` |
+| **Automations** | Event→action rules: trigger on a metric threshold (CPU/mem/disk/temp), a cron schedule, or an inbound webhook; act by notifying, running a task, controlling a service, or firing a data backup | `automations.manage` |
+| **Sensors** | I²C / 1-Wire / SoC sensor dashboards (DS18B20, BME280, SoC temp) sampled on a loop with rolling-history sparklines | `sensors.use` / `sensors.manage` |
+| **Status Page** | Uptime monitors for HTTP endpoints, TCP ports and services, with a read-only **public status page** (no login) and up/down notifications | `status.manage` |
+| **Data Backups** | Full-data backups with **restic** — encrypted, deduplicated snapshots of your data trees to local disk / NAS / cloud, with browse + restore | `datavault.manage` |
 | **Backups** | On-demand + scheduled snapshots of the DB, config and app definitions, with retention and off-device download | `backups.manage` |
 | **System Update** | Live self-update: check git, pull, rebuild, and restart with streamed output | `system.update` |
 | **Admin** | User & role management (custom permission sets), **module enable/disable**, audit log, active-session revocation | `admin.users` / `admin.audit` / `admin.modules` |
@@ -89,4 +93,8 @@ cd server && .venv/bin/python -m pytest
 - [docs/NETWORK.md](docs/NETWORK.md) — Cloudflare hostnames, Tailscale VPN, Wake-on-LAN
 - [docs/TRACKER.md](docs/TRACKER.md) — track a Flipper Zero / BLE device like an AirTag
 - [docs/GAMES.md](docs/GAMES.md) — host Minecraft Java/Bedrock servers
+- [docs/AUTOMATIONS.md](docs/AUTOMATIONS.md) — event→action rules and inbound webhooks
+- [docs/SENSORS.md](docs/SENSORS.md) — I²C / 1-Wire / SoC sensor dashboards
+- [docs/STATUS.md](docs/STATUS.md) — uptime monitors and the public status page
+- [docs/DATA_BACKUPS.md](docs/DATA_BACKUPS.md) — full-data backups with restic
 - [docs/SECURITY.md](docs/SECURITY.md) — threat model, permission catalogue, hardening notes
