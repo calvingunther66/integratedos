@@ -24,6 +24,7 @@ One web app, multiple users, per-feature permissions.
 | **Sensors** | I²C / 1-Wire / SoC sensor dashboards (DS18B20, BME280, SoC temp) sampled on a loop with rolling-history sparklines | `sensors.use` / `sensors.manage` |
 | **Status Page** | Uptime monitors for HTTP endpoints, TCP ports and services, with a read-only **public status page** (no login) and up/down notifications | `status.manage` |
 | **Data Backups** | Full-data backups with **restic** — encrypted, deduplicated snapshots of your data trees to local disk / NAS / cloud, with browse + restore | `datavault.manage` |
+| **Containers** | Portainer-lite management of **all** Docker containers and images: start/stop/restart/remove, logs, and image pull/remove | `containers.use` / `containers.manage` |
 | **Backups** | On-demand + scheduled snapshots of the DB, config and app definitions, with retention and off-device download | `backups.manage` |
 | **System Update** | Live self-update: check git, pull, rebuild, and restart with streamed output | `system.update` |
 | **Admin** | User & role management (custom permission sets), **module enable/disable**, audit log, active-session revocation | `admin.users` / `admin.audit` / `admin.modules` |
@@ -97,4 +98,5 @@ cd server && .venv/bin/python -m pytest
 - [docs/SENSORS.md](docs/SENSORS.md) — I²C / 1-Wire / SoC sensor dashboards
 - [docs/STATUS.md](docs/STATUS.md) — uptime monitors and the public status page
 - [docs/DATA_BACKUPS.md](docs/DATA_BACKUPS.md) — full-data backups with restic
+- [docs/CONTAINERS.md](docs/CONTAINERS.md) — manage all Docker containers and images
 - [docs/SECURITY.md](docs/SECURITY.md) — threat model, permission catalogue, hardening notes
