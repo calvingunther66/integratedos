@@ -29,6 +29,7 @@ MODULES: tuple[ModuleSpec, ...] = (
     ModuleSpec("dashboard", "Dashboard", "Live system stats and processes", ("dashboard.view",), toggleable=False),
     ModuleSpec("files", "Files", "Personal and shared file storage", ("files.read",)),
     ModuleSpec("ai", "AI Chat", "On-device AI models via Ollama", ("ai.use",)),
+    ModuleSpec("openclaw", "OpenClaw", "Personal AI assistant (OpenClaw) on local Ollama models", ("openclaw.use", "openclaw.manage")),
     ModuleSpec("terminal", "Terminal", "Remote shell on the device", ("terminal.use",)),
     ModuleSpec("apps", "Smart Home & Apps", "Self-hosted apps and smart-home hubs in Docker", ("apps.use", "apps.manage")),
     ModuleSpec("dev", "Dev Studio", "Edit IntegratedOS on device, test, and push to git", ("dev.use",)),

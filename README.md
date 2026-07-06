@@ -11,6 +11,7 @@ One web app, multiple users, per-feature permissions.
 | **Dashboard** | Live CPU / memory / disk / temperature / network stats over WebSocket, top processes | `dashboard.view` |
 | **Files** | Per-user private storage + shared area: upload (drag & drop), download, zip folders, rename, move, delete | `files.read` / `files.write` |
 | **AI Chat** | Streamed chat with on-device models via [Ollama](https://ollama.com) (default `llama3.1:8b`), pull/delete models from the UI | `ai.use` / `ai.manage` |
+| **OpenClaw** | One-click install of the [OpenClaw](https://openclaw.ai) personal AI assistant, running fully on-device against Ollama — installed dormant, started only when you're ready (e.g. once an AI HAT is fitted) | `openclaw.use` / `openclaw.manage` |
 | **Terminal** | Full xterm.js shell on the device over WebSocket, audit-logged | `terminal.use` |
 | **Smart Home & Apps** | One-click self-hosted apps in Docker (Home Assistant, Mosquitto, Node-RED, Pi-hole, Uptime Kuma) with install/start/stop/logs/config. Home Assistant **bridges Google Nest to Apple HomeKit** | `apps.use` / `apps.manage` |
 | **Dev Studio** | Edit IntegratedOS on the device in a workspace clone, run tests/build, and push to git — includes an on-device **Claude Code** terminal | `dev.use` |
@@ -89,6 +90,7 @@ cd server && .venv/bin/python -m pytest
 - [docs/SETUP.md](docs/SETUP.md) — step-by-step Pi installation
 - [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md) — tunnel + DNS for system.calvingunther.com
 - [docs/SMARTHOME.md](docs/SMARTHOME.md) — Home Assistant + bridging Google Nest to Apple HomeKit
+- [docs/OPENCLAW.md](docs/OPENCLAW.md) — the OpenClaw assistant on on-device Ollama models
 - [docs/DEVSTUDIO.md](docs/DEVSTUDIO.md) — on-device editing, testing, and Claude Code
 - [docs/NETWORK.md](docs/NETWORK.md) — Cloudflare hostnames, Tailscale VPN, Wake-on-LAN
 - [docs/TRACKER.md](docs/TRACKER.md) — track a Flipper Zero / BLE device like an AirTag

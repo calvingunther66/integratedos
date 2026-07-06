@@ -12,6 +12,8 @@ ALL_PERMISSIONS: dict[str, str] = {
     "terminal.use": "Open a remote shell on the device",
     "ai.use": "Chat with on-device AI models",
     "ai.manage": "Pull and delete AI models",
+    "openclaw.use": "View OpenClaw assistant status and logs",
+    "openclaw.manage": "Install, configure and control the OpenClaw assistant gateway",
     "power.use": "Reboot or shut down the device",
     "services.manage": "Start/stop/restart system services and read logs",
     "gpio.use": "Read and toggle GPIO pins",

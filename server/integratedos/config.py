@@ -37,7 +37,7 @@ class Settings(BaseSettings):
 
     # systemd units users may manage from the UI (services.manage permission).
     # Comma-separated. "*" allows every unit — not recommended.
-    service_allowlist: str = "integratedos,cloudflared,ollama,ssh"
+    service_allowlist: str = "integratedos,cloudflared,ollama,openclaw,ssh"
 
     # GPIO chip. Empty = auto-detect (looks for the Pi header pinctrl chip).
     gpio_chip: str = ""
@@ -79,6 +79,13 @@ class Settings(BaseSettings):
     # How often metric-threshold rules are evaluated against live system stats.
     automation_poll_seconds: int = 20
 
+    # --- OpenClaw (personal AI assistant gateway on local Ollama models) ---
+    openclaw_bin: str = "openclaw"
+    openclaw_gateway_port: int = 18789
+    # Config directory. Empty = <data_dir>/.openclaw — the service user's
+    # ~/.openclaw, where the openclaw.service unit (HOME=data_dir) reads it.
+    openclaw_dir: str = ""
+
     # --- Data backups / restic (M) ---
     restic_bin: str = "restic"
     # File holding the restic repository password (mode 600, owned by the service user).
@@ -89,6 +96,10 @@ class Settings(BaseSettings):
         if self.database_url:
             return self.database_url
         return f"sqlite+aiosqlite:///{self.data_dir / 'integratedos.db'}"
+
+    @property
+    def openclaw_config_dir(self) -> Path:
+        return Path(self.openclaw_dir) if self.openclaw_dir else self.data_dir / ".openclaw"
 
     @property
     def service_allowlist_set(self) -> set[str]:
