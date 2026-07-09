@@ -26,6 +26,7 @@ from .modules import (
     games,
     gpio,
     network,
+    openclaw,
     power,
     sensors,
     status,
@@ -74,7 +75,7 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     app = FastAPI(title="IntegratedOS", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
 
-    for module in (auth, dashboard, files, terminal, ai, apps, dev, power, gpio, tasks, network, tracker, games, automations, sensors, status, vault, containers, backup, update, admin):
+    for module in (auth, dashboard, files, terminal, ai, openclaw, apps, dev, power, gpio, tasks, network, tracker, games, automations, sensors, status, vault, containers, backup, update, admin):
         app.include_router(module.router)
 
     @app.get("/api/health")

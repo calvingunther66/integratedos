@@ -109,7 +109,7 @@ INTEGRATEDOS_COOKIE_SECURE=true
 INTEGRATEDOS_OLLAMA_URL=http://127.0.0.1:11434
 INTEGRATEDOS_OLLAMA_DEFAULT_MODEL=$DEFAULT_MODEL
 # systemd units manageable from the web UI (comma-separated)
-INTEGRATEDOS_SERVICE_ALLOWLIST=integratedos,cloudflared,ollama,ssh,docker,tailscaled
+INTEGRATEDOS_SERVICE_ALLOWLIST=integratedos,cloudflared,ollama,openclaw,ssh,docker,tailscaled
 # System Update + Dev Studio
 INTEGRATEDOS_REPO_DIR=$APP_DIR
 INTEGRATEDOS_DEV_WORKSPACE=$WORKSPACE_DIR
@@ -128,6 +128,9 @@ INTEGRATEDOS_FINDMY_POLL_MINUTES=15
 INTEGRATEDOS_SENSOR_POLL_SECONDS=30
 # Automations (J): how often metric-threshold rules are evaluated.
 INTEGRATEDOS_AUTOMATION_POLL_SECONDS=20
+# OpenClaw (personal AI assistant on local Ollama) — installed on demand from
+# the OpenClaw page in the web UI, nothing runs until then. See docs/OPENCLAW.md.
+INTEGRATEDOS_OPENCLAW_GATEWAY_PORT=18789
 # Data Backups (M): restic binary + repository password file (keep a copy!).
 INTEGRATEDOS_RESTIC_BIN=restic
 INTEGRATEDOS_RESTIC_PASSWORD_FILE=$DATA_DIR/restic.pass
@@ -245,6 +248,9 @@ Optional next steps inside the web UI:
     to bridge Google Nest devices to Apple HomeKit.
   • Game Servers → host Minecraft Java/Bedrock servers in Docker (docs/GAMES.md).
     Open the game port (Tailscale or a router port-forward) so friends can join.
+  • OpenClaw → one-click install of the OpenClaw personal AI assistant running
+    on the on-device Ollama (docs/OPENCLAW.md). Nothing is installed until you
+    click Install — ideal if you're waiting on faster AI hardware.
   • Dev Studio → "Set up workspace", then use the Claude Code terminal to edit
     and test on device before pushing (run `claude login` once as the service
     user, or `sudo -u integratedos claude login`). See docs/DEVSTUDIO.md.

@@ -10,6 +10,8 @@ integratedos ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff
 integratedos ALL=(root) NOPASSWD: /usr/bin/journalctl -u *.service -n * --no-pager
 # System Update module: run the in-place update script as root.
 integratedos ALL=(root) NOPASSWD: /usr/bin/bash /opt/integratedos/deploy/update.sh
+# OpenClaw module: install/update the OpenClaw gateway and its systemd unit.
+integratedos ALL=(root) NOPASSWD: /usr/bin/bash /opt/integratedos/deploy/openclaw-setup.sh *
 # Network module: manage Cloudflare Tunnel ingress hostnames and Tailscale.
 integratedos ALL=(root) NOPASSWD: /usr/bin/bash /opt/integratedos/deploy/cloudflared-ingress.sh *
 integratedos ALL=(root) NOPASSWD: /usr/bin/tailscale up, /usr/bin/tailscale up *

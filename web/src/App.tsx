@@ -6,6 +6,7 @@ import Dashboard from "./pages/Dashboard";
 import Files from "./pages/Files";
 import TerminalPage from "./pages/Terminal";
 import AiChat from "./pages/AiChat";
+import OpenClaw from "./pages/OpenClaw";
 import SmartHome from "./pages/SmartHome";
 import DevStudio from "./pages/DevStudio";
 import Power from "./pages/Power";
@@ -38,6 +39,7 @@ const NAV: NavEntry[] = [
   { path: "/", label: "Dashboard", icon: "▤", perm: "dashboard.view", module: "dashboard", element: <Dashboard /> },
   { path: "/files", label: "Files", icon: "🗀", perm: "files.read", module: "files", element: <Files /> },
   { path: "/ai", label: "AI Chat", icon: "✦", perm: "ai.use", module: "ai", element: <AiChat /> },
+  { path: "/openclaw", label: "OpenClaw", icon: "🦞", perm: "openclaw.use|openclaw.manage", module: "openclaw", element: <OpenClaw /> },
   { path: "/smart-home", label: "Smart Home & Apps", icon: "⌂", perm: "apps.use|apps.manage", module: "apps", element: <SmartHome /> },
   { path: "/terminal", label: "Terminal", icon: "❯", perm: "terminal.use", module: "terminal", element: <TerminalPage /> },
   { path: "/dev", label: "Dev Studio", icon: "⟨⟩", perm: "dev.use", module: "dev", element: <DevStudio /> },
