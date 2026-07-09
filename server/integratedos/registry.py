@@ -43,6 +43,7 @@ MODULES: tuple[ModuleSpec, ...] = (
     ModuleSpec("sensors", "Sensors", "I²C / 1-Wire / SoC sensor dashboards with history", ("sensors.use", "sensors.manage")),
     ModuleSpec("status", "Status Page", "Uptime monitors and a public status page", ("status.manage",)),
     ModuleSpec("vault", "Data Backups", "Full-data backups with restic (snapshots, restore)", ("datavault.manage",)),
+    ModuleSpec("containers", "Containers", "Manage all Docker containers and images", ("containers.use", "containers.manage")),
     ModuleSpec("backup", "Backups", "Scheduled and on-demand system backups", ("backups.manage",)),
     ModuleSpec("update", "System Update", "Update IntegratedOS itself", ("system.update",)),
     ModuleSpec("admin", "Admin", "Users, roles, modules, audit", ("admin.users", "admin.audit", "admin.modules"), toggleable=False),

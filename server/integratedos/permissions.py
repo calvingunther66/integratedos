@@ -32,6 +32,8 @@ ALL_PERMISSIONS: dict[str, str] = {
     "sensors.manage": "Add, configure and remove hardware sensors",
     "status.manage": "Configure uptime monitors and the public status page",
     "datavault.manage": "Manage full-data backups (restic): repo, snapshots, restore",
+    "containers.use": "View Docker containers and images and read logs",
+    "containers.manage": "Start/stop/remove containers, pull and remove images",
     "admin.users": "Manage users and roles",
     "admin.audit": "View the audit log and active sessions",
     "admin.modules": "Enable or disable feature modules",

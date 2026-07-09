@@ -13,14 +13,14 @@ export default function TerminalPage() {
     if (!el) return;
 
     const term = new Terminal({
-      fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
-      fontSize: 13,
+      fontFamily: '"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+      fontSize: 12.5,
       cursorBlink: true,
       theme: {
-        background: "#101010",
-        foreground: "#e8e6df",
-        cursor: "#3987e5",
-        selectionBackground: "rgba(57,135,229,0.35)",
+        background: "#1d1813",
+        foreground: "#e9e2d2",
+        cursor: "#c15f3c",
+        selectionBackground: "rgba(193,95,60,0.30)",
       },
     });
     const fit = new FitAddon();
