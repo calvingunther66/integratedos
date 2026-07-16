@@ -10,6 +10,19 @@ import psutil
 _last_net: tuple[float, int, int] | None = None
 
 
+def prime() -> None:
+    """Prime psutil's delta-based counters once at startup.
+
+    cpu_percent(interval=None) — global and per-process — returns 0.0 on its
+    first call; sweeping them here means the first real snapshot already has
+    meaningful numbers.
+    """
+    psutil.cpu_percent(interval=None)
+    psutil.cpu_percent(interval=None, percpu=True)
+    for _ in psutil.process_iter(["cpu_percent"]):
+        pass
+
+
 def cpu_temperature() -> float | None:
     """SoC temperature in Celsius, or None when unavailable."""
     for zone in sorted(Path("/sys/class/thermal").glob("thermal_zone*")):

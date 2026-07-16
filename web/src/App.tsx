@@ -1,6 +1,7 @@
-import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth";
 import { hasPerm } from "./types";
+import { Skeleton, SkeletonCards } from "./components/Skeleton";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Files from "./pages/Files";
@@ -67,13 +68,27 @@ function allowed(perm: string | null, user: ReturnType<typeof useAuth>["user"]):
 
 export default function App() {
   const { user, modules, loading, logout } = useAuth();
-  const location = useLocation();
-  const navigate = useNavigate();
 
   if (loading) {
+    // Draw the real app frame while the session check runs, so a signed-in
+    // hard reload doesn't flash a bare page and repaint the whole frame twice.
     return (
-      <div className="login-wrap">
-        <div className="muted">Loading…</div>
+      <div className="shell">
+        <aside className="sidebar">
+          <div className="brand">
+            <div className="dot" />
+            <span>IntegratedOS</span>
+          </div>
+          {Array.from({ length: 9 }, (_, i) => (
+            <div key={i} className="nav-item" style={{ cursor: "default" }}>
+              <Skeleton h={13} w={[62, 48, 74, 55, 68, 44, 58, 70, 50][i] + "%"} />
+            </div>
+          ))}
+        </aside>
+        <main className="main">
+          <Skeleton h={30} w={200} style={{ marginBottom: 22 }} />
+          <SkeletonCards count={4} h={120} minWidth={186} />
+        </main>
       </div>
     );
   }
@@ -93,14 +108,15 @@ export default function App() {
           <span>IntegratedOS</span>
         </div>
         {items.map((n) => (
-          <div
+          <NavLink
             key={n.path}
-            className={`nav-item ${location.pathname === n.path ? "active" : ""}`}
-            onClick={() => navigate(n.path)}
+            to={n.path}
+            end
+            className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}
           >
             <span className="icon">{n.icon}</span>
             <span className="label">{n.label}</span>
-          </div>
+          </NavLink>
         ))}
         <div className="nav-spacer" />
         <div className="nav-item" onClick={() => logout()}>

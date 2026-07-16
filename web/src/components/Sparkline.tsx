@@ -12,22 +12,30 @@ interface Props {
   format: (v: number) => string;
   /** Fixed y-max (e.g. 100 for percent); otherwise auto. */
   yMax?: number;
+  /**
+   * Fixed number of x slots. While a series is still filling up, its values
+   * are right-aligned so new points scroll in from the right instead of
+   * re-stretching the whole line on every tick. Defaults to auto (fit data).
+   */
+  points?: number;
 }
 
 /** Minimal multi-series line chart with a crosshair + tooltip. */
-export default function Sparkline({ series, height = 64, format, yMax }: Props) {
+export default function Sparkline({ series, height = 64, format, yMax, points }: Props) {
   const ref = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<number | null>(null);
   const width = 300;
-  const n = Math.max(...series.map((s) => s.values.length), 2);
+  const n = points ?? Math.max(...series.map((s) => s.values.length), 2);
   const max = yMax ?? Math.max(1e-9, ...series.flatMap((s) => s.values)) * 1.1;
 
   const x = (i: number) => (i / (n - 1)) * width;
   const y = (v: number) => height - 4 - (Math.min(v, max) / max) * (height - 8);
+  const offset = (values: number[]) => Math.max(0, n - values.length);
 
   function path(values: number[]): string {
     if (values.length < 2) return "";
-    return values.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+    const o = offset(values);
+    return values.map((v, i) => `${i === 0 ? "M" : "L"}${x(i + o).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   }
 
   function onMove(e: React.MouseEvent) {
@@ -35,6 +43,13 @@ export default function Sparkline({ series, height = 64, format, yMax }: Props) 
     if (!rect) return;
     const frac = (e.clientX - rect.left) / rect.width;
     setHover(Math.max(0, Math.min(n - 1, Math.round(frac * (n - 1)))));
+  }
+
+  /** Value under the crosshair for a series, accounting for right-alignment. */
+  function hoverValue(values: number[]): number | null {
+    if (hover === null) return null;
+    const i = Math.min(hover, n - 1) - offset(values);
+    return i >= 0 && i < values.length ? values[i] : null;
   }
 
   return (
@@ -71,12 +86,15 @@ export default function Sparkline({ series, height = 64, format, yMax }: Props) 
             pointerEvents: "none",
           }}
         >
-          {series.map((s) => (
-            <span key={s.name} style={{ display: "flex", alignItems: "center", gap: 5 }}>
-              <span style={{ width: 7, height: 7, borderRadius: "50%", background: s.color }} />
-              {s.name} {format(s.values[Math.min(hover, s.values.length - 1)] ?? 0)}
-            </span>
-          ))}
+          {series.map((s) => {
+            const v = hoverValue(s.values);
+            return (
+              <span key={s.name} style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                <span style={{ width: 7, height: 7, borderRadius: "50%", background: s.color }} />
+                {s.name} {v == null ? "–" : format(v)}
+              </span>
+            );
+          })}
         </div>
       )}
     </div>
