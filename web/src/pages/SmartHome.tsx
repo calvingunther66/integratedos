@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { apiDelete, apiGet, apiPost } from "../api";
 import { useAuth } from "../auth";
 import { hasPerm } from "../types";
+import { useCachedGet } from "../useCachedGet";
+import { SkeletonCards } from "../components/Skeleton";
 import JobConsole from "../components/JobConsole";
 
 interface App {
@@ -20,26 +22,19 @@ interface App {
 export default function SmartHome() {
   const { user } = useAuth();
   const canManage = hasPerm(user, "apps.manage");
-  const [apps, setApps] = useState<App[]>([]);
-  const [docker, setDocker] = useState<{ docker_available: boolean; mock: boolean } | null>(null);
+  const catalog = useCachedGet<{ apps: App[] }>("/api/apps/catalog");
+  const status = useCachedGet<{ docker_available: boolean; mock: boolean }>("/api/apps/status");
+  const apps = catalog.data?.apps ?? [];
+  const docker = status.data ?? null;
   const [error, setError] = useState("");
   const [jobId, setJobId] = useState<string | null>(null);
   const [logs, setLogs] = useState<{ key: string; text: string } | null>(null);
   const [config, setConfig] = useState<{ key: string; path: string; content: string } | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const [cat, st] = await Promise.all([apiGet("/api/apps/catalog"), apiGet("/api/apps/status")]);
-      setApps(cat.apps);
-      setDocker(st);
-    } catch (e: any) {
-      setError(e.message);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const load = useCallback(
+    () => Promise.all([catalog.reload(), status.reload()]),
+    [catalog.reload, status.reload]
+  );
 
   async function run(fn: () => Promise<any>) {
     setError("");
@@ -99,7 +94,9 @@ export default function SmartHome() {
         )}
       </div>
 
-      {error && <div className="error" style={{ marginBottom: 10 }}>{error}</div>}
+      {(error || catalog.error) && <div className="error" style={{ marginBottom: 10 }}>{error || catalog.error}</div>}
+
+      {catalog.loading && <SkeletonCards count={6} h={150} />}
 
       {categories.map((cat) => (
         <div key={cat} style={{ marginBottom: 18 }}>

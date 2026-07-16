@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "../api";
 import Sparkline from "../components/Sparkline";
+import { SkeletonCards } from "../components/Skeleton";
+import { useCachedGet } from "../useCachedGet";
 
 interface Reading { ts: string; value: number; }
 interface Sensor {
@@ -12,26 +14,19 @@ interface KindSpec { label: string; channels: Record<string, string>; needs_addr
 interface Status { available: boolean; mock: boolean; poll_seconds: number; kinds: Record<string, KindSpec>; }
 
 export default function Sensors() {
-  const [sensors, setSensors] = useState<Sensor[]>([]);
-  const [status, setStatus] = useState<Status | null>(null);
+  // Light polling so cards fill in as the background sampler runs.
+  const sensorsQ = useCachedGet<{ sensors: Sensor[] }>("/api/sensors", { refreshMs: 8000 });
+  const statusQ = useCachedGet<Status>("/api/sensors/status");
+  const sensors = sensorsQ.data?.sensors ?? [];
+  const status = statusQ.data ?? null;
   const [error, setError] = useState("");
   const [form, setForm] = useState<{ name: string; kind: string; address: string; channel: string } | null>(null);
   const [found, setFound] = useState<{ kind: string; address: string; label: string }[]>([]);
 
-  const load = useCallback(async () => {
-    try {
-      const [ls, st] = await Promise.all([apiGet("/api/sensors"), apiGet("/api/sensors/status")]);
-      setSensors(ls.sensors);
-      setStatus(st);
-    } catch (e: any) { setError(e.message); }
-  }, []);
-  useEffect(() => { load(); }, [load]);
-
-  // Light polling so cards fill in as the background sampler runs.
-  useEffect(() => {
-    const t = setInterval(() => apiGet("/api/sensors").then((d) => setSensors(d.sensors)).catch(() => {}), 8000);
-    return () => clearInterval(t);
-  }, []);
+  const load = useCallback(
+    () => Promise.all([sensorsQ.reload(), statusQ.reload()]),
+    [sensorsQ.reload, statusQ.reload]
+  );
 
   const kinds = status?.kinds ?? {};
 
@@ -69,8 +64,9 @@ export default function Sensors() {
         </div>
       </div>
 
-      {error && <div className="error" style={{ marginBottom: 10 }}>{error}</div>}
-      {sensors.length === 0 && <div className="card muted">No sensors yet.</div>}
+      {(error || sensorsQ.error) && <div className="error" style={{ marginBottom: 10 }}>{error || sensorsQ.error}</div>}
+      {sensorsQ.loading && <SkeletonCards count={4} h={150} />}
+      {!sensorsQ.loading && sensors.length === 0 && <div className="card muted">No sensors yet.</div>}
 
       <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))" }}>
         {sensors.map((s) => (

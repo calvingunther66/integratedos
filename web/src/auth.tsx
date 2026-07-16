@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { apiGet, apiPost } from "./api";
+import { clearApiCache } from "./useCachedGet";
 import type { UserInfo } from "./types";
 
 interface AuthState {
@@ -32,7 +33,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     refresh();
-    const onUnauthorized = () => setUser(null);
+    const onUnauthorized = () => {
+      clearApiCache();
+      setUser(null);
+    };
     window.addEventListener("integratedos:unauthorized", onUnauthorized);
     return () => window.removeEventListener("integratedos:unauthorized", onUnauthorized);
   }, [refresh]);
@@ -59,6 +63,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await apiPost("/api/auth/logout");
     } finally {
+      clearApiCache();
       setUser(null);
     }
   }, []);

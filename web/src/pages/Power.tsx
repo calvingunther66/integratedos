@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { apiGet, apiPost } from "../api";
 import { useAuth } from "../auth";
 import { hasPerm } from "../types";
+import { SkeletonRows } from "../components/Skeleton";
+import { useCachedGet } from "../useCachedGet";
 
 interface Service {
   name: string;
@@ -14,24 +16,16 @@ export default function Power() {
   const { user } = useAuth();
   const canPower = hasPerm(user, "power.use");
   const canServices = hasPerm(user, "services.manage");
-  const [services, setServices] = useState<Service[]>([]);
+  const {
+    data,
+    error: loadError,
+    loading,
+    reload: load,
+  } = useCachedGet<{ services: Service[] }>("/api/power/services", { enabled: canServices });
+  const services = data?.services ?? [];
   const [logs, setLogs] = useState<{ unit: string; text: string } | null>(null);
   const [error, setError] = useState("");
   const [busyUnit, setBusyUnit] = useState("");
-
-  const load = useCallback(async () => {
-    if (!canServices) return;
-    try {
-      const data = await apiGet("/api/power/services");
-      setServices(data.services);
-    } catch (e: any) {
-      setError(e.message);
-    }
-  }, [canServices]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   async function action(unit: string, act: "start" | "stop" | "restart") {
     setBusyUnit(unit);
@@ -90,9 +84,15 @@ export default function Power() {
         </div>
       )}
 
-      {error && <div className="error" style={{ marginBottom: 10 }}>{error}</div>}
+      {(error || loadError) && <div className="error" style={{ marginBottom: 10 }}>{error || loadError}</div>}
 
-      {canServices && (
+      {canServices && loading && (
+        <div className="card" style={{ padding: 0 }}>
+          <SkeletonRows count={7} />
+        </div>
+      )}
+
+      {canServices && !loading && (
         <div className="card" style={{ padding: 0 }}>
           <table>
             <thead>

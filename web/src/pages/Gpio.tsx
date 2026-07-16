@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
-import { apiDelete, apiGet, apiPost } from "../api";
+import { useState } from "react";
+import { apiDelete, apiPost } from "../api";
+import { useCachedGet } from "../useCachedGet";
+import { SkeletonCards } from "../components/Skeleton";
 
 interface Pin {
   id: number;
@@ -10,26 +12,14 @@ interface Pin {
 }
 
 export default function Gpio() {
-  const [pins, setPins] = useState<Pin[]>([]);
+  const { data, error: loadError, loading, reload: load } = useCachedGet<{ pins: Pin[] }>(
+    "/api/gpio/pins",
+    { refreshMs: 5000 }
+  );
+  const pins = data?.pins ?? [];
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: "", line: 17, direction: "out" as "in" | "out" });
-
-  const load = useCallback(async () => {
-    try {
-      const data = await apiGet("/api/gpio/pins");
-      setPins(data.pins);
-      setError("");
-    } catch (e: any) {
-      setError(e.message);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-    const t = setInterval(load, 5000);
-    return () => clearInterval(t);
-  }, [load]);
 
   async function addPin(e: React.FormEvent) {
     e.preventDefault();
@@ -76,10 +66,12 @@ export default function Gpio() {
         </button>
       </div>
 
-      {error && <div className="error" style={{ marginBottom: 10 }}>{error}</div>}
+      {(error || loadError) && <div className="error" style={{ marginBottom: 10 }}>{error || loadError}</div>}
+
+      {loading && <SkeletonCards count={4} h={110} minWidth={186} />}
 
       <div className="grid tiles">
-        {pins.length === 0 && <div className="empty card">No pins configured yet.</div>}
+        {!loading && pins.length === 0 && <div className="empty card">No pins configured yet.</div>}
         {pins.map((pin) => (
           <div key={pin.id} className="card tile">
             <div className="row spread">

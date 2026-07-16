@@ -1,16 +1,19 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
 from .bootstrap import ensure_dirs, seed_roles
 from .db import db_session, init_db
+from .drivers import system as system_driver
 from .modstate import seed_modules
 from .modules import (
     admin,
@@ -52,12 +55,12 @@ async def lifespan(app: FastAPI):
         await seed_roles(db)
         await seed_modules(db)
     await gpio.restore_pins()
+    # First cpu_percent() call always reads 0.0 — prime the counters off-loop.
+    await asyncio.to_thread(system_driver.prime)
     await start_scheduler()
     await backup.init_backup_schedule()
     await automations.init_automation_schedules()
     await vault.init_vault_schedule()
-    import asyncio
-
     presence_task = asyncio.create_task(tracker.presence_monitor())
     tracker.init_findmy_schedule()
     automation_task = asyncio.create_task(automations.automation_monitor())
@@ -74,6 +77,10 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(title="IntegratedOS", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
+
+    # The serif fonts + React bundle over the tunnel are the whole first paint;
+    # make sure they leave the Pi compressed even if cloudflared doesn't do it.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
 
     for module in (auth, dashboard, files, terminal, ai, openclaw, apps, dev, power, gpio, tasks, network, tracker, games, automations, sensors, status, vault, containers, backup, update, admin):
         app.include_router(module.router)
